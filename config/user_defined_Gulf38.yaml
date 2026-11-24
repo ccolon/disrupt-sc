@@ -327,23 +327,23 @@ capacity_constraint: True
 transport_capacity_overrides:
   border_crossing_al_ain_al_buraimi: {crude: 0, lng: 0, liquid_bulk: 0}
   border_crossing_al_batha_al_ghuwaifat: {crude: 0, liquid_bulk: 0}
-  border_crossing_abu_samra_salwa: {crude: 0}
-  border_crossing_nuwaiseeb_khafji: {crude: 0}
-  border_crossing_king_fahd_causeway: {crude: 0}
+  border_crossing_abu_samra_salwa: {crude: 0, liquid_bulk: 0}
+  border_crossing_nuwaiseeb_khafji: {crude: 0, liquid_bulk: 0}
+  border_crossing_king_fahd_causeway: {crude: 0, liquid_bulk: 119.4}
   border_crossing_khatmat_malaha: {crude: 0, lng: 0, liquid_bulk: 0}
   border_road_SAU_ARE_1: {crude: 0}
   border_road_SAU_ARE_2: {crude: 0}
   border_road_SAU_ARE_3: {crude: 0}
   border_road_SAU_QAT_1: {crude: 0}
   border_road_SAU_QAT_2: {crude: 0}
-  border_road_SAU_KWT_1: {crude: 0}
-  border_road_SAU_KWT_2: {crude: 0}
-  border_road_SAU_KWT_3: {crude: 0}
+  border_road_SAU_KWT_1: {crude: 0, liquid_bulk: 0}
+  border_road_SAU_KWT_2: {crude: 0, liquid_bulk: 0}
+  border_road_SAU_KWT_3: {crude: 0, liquid_bulk: 0}
   border_road_ARE_OMN_1: {crude: 0, lng: 0}
-  border_road_SAU_OMN_1: {crude: 0, lng: 0}
+  border_road_SAU_OMN_1: {crude: 0, lng: 0, liquid_bulk: 75.2}
   border_road_IRQ_IRN_1: {crude: 0}
   border_road_IRQ_IRN_2: {crude: 0}
-  border_road_IRQ_KWT_1: {crude: 0}
+  border_road_IRQ_KWT_1: {crude: 0, liquid_bulk: 0}
   # Hormuz decision Q39 (20 Nov 2026): crude reaches port_fujairah only by the Habshan-Fujairah pipeline and its
   # pipelines-maritime connector. The capacity pilot (A11) found about 2 Mt/week of crude trucked to Fujairah inside
   # the UAE. Both road connectors at the Fujairah pipeline end are barred (roads-maritime to the port, and the
@@ -400,6 +400,40 @@ transport_capacity_overrides:
   connector_pipelines_maritime_mina_al_fahal: {lng: 0}
   connector_roads_maritime_yanbu: {lng: 0}
   connector_pipelines_maritime_yanbu: {lng: 0}
+  # Hormuz decision Q67 (25 Nov 2026, the user: "Close it properly"; disrupt-sc KI-94): with Fujairah (Q63) and the
+  # UAE's land crossings (Q65) barred, the same 0.9 Mt a week of refined products still left the Gulf: by sea to
+  # Dammam, then by road across the Empty Quarter into Oman (580 kb/d; a6g38q65b). Two rules close every exit:
+  # (1) the road-sea connectors of the 21 ports inside the Gulf (names: disrupt-sc-data Gulf/Transport/EDITS.md,
+  # step 13) get a liquid-bulk capacity = their largest weekly liquid bulk in the undisturbed runs (a6g38q65b, 10
+  # seeds x 105 weeks; disrupt-sc-studies/hormuz/results/q67_exits/gulf_exits.csv) x 1.02, the Strait's headroom,
+  # in tonnes per day; 0 where none moves. The shock overlays cut them by the Strait's liquid-bulk share each week
+  # (scripts/build_physical_scenario.py), so a Gulf port loads or lands refined products only in proportion to
+  # what passes the Strait. (2) the land crossings out of Kuwait, Qatar and Bahrain into Saudi Arabia and out of
+  # Saudi Arabia into Oman (entries at the top of this block) get the same capacity from their own undisturbed
+  # flow: no more than before the war (0 at Salwa, Nuwaiseeb-Khafji, the Kuwait-Saudi and Kuwait-Iraq roads).
+  # Neither binds in the undisturbed runs. Gulf19 and Gulf38E keep no such capacity yet (their own undisturbed
+  # flows are needed first); there the overlay's connector cuts cannot bind and the engine says so.
+  connector_roads_maritime_al_maqal: {liquid_bulk: 12763.1}
+  connector_roads_maritime_assaluyeh: {liquid_bulk: 1474.2}
+  connector_roads_maritime_assaluyeh_2: {liquid_bulk: 1247.6}
+  connector_roads_maritime_assaluyeh_3: {liquid_bulk: 1820.7}
+  connector_roads_maritime_bandar_abbas: {liquid_bulk: 0}
+  connector_roads_maritime_bandar_lengeh: {liquid_bulk: 0}
+  connector_roads_maritime_bushehr: {liquid_bulk: 1418.1}
+  connector_roads_maritime_dammam: {liquid_bulk: 37637}
+  connector_roads_maritime_hamad: {liquid_bulk: 12193.7}
+  connector_roads_maritime_imam_khomeini: {liquid_bulk: 59853.1}
+  connector_roads_maritime_jebel_ali: {liquid_bulk: 28726.5}
+  connector_roads_maritime_khafji: {liquid_bulk: 0}
+  connector_roads_maritime_khalifa: {liquid_bulk: 4284.2}
+  connector_roads_maritime_khalifa_bin_salman: {liquid_bulk: 6471.3}
+  connector_roads_maritime_khor_al_zubair: {liquid_bulk: 0}
+  connector_roads_maritime_ras_laffan: {liquid_bulk: 496.2}
+  connector_roads_maritime_ras_laffan_2: {liquid_bulk: 160.8}
+  connector_roads_maritime_ras_tanura: {liquid_bulk: 2717.2}
+  connector_roads_maritime_shuwaikh: {liquid_bulk: 22052.2}
+  connector_roads_maritime_umm_qasr: {liquid_bulk: 0}
+  connector_roads_maritime_upper_zakum: {liquid_bulk: 670.4}
   # ---- Gateway capacities (Hormuz node A4a, decision Q27, 18 Nov 2026), surge 1.0 ----
   # Tonnes per DAY (x7 per weekly step). Source: disrupt-sc-studies/hormuz/calibration/
   # capacity_table.csv and capacity_overrides_draft.yaml (every row has its V-id in
