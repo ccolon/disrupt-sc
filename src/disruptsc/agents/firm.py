@@ -106,6 +106,9 @@ class Firm:
     eq_profit: float = 0.0
     profit: float = 0.0
     delta_price_input: float = 0.0
+    # Exogenous price (SimParams.exogenous_price_paths, Hormuz Q63): when set, the firm sells at
+    # eq_price x this factor, in place of its input-cost pass-through. None = not on a path.
+    exogenous_price_factor: float | None = None
 
     # --- Order / delivery ---
     order_book: dict[str, float] = field(default_factory=dict)
@@ -247,6 +250,10 @@ class Firm:
         self.production_target = max(0.0, self.total_order - self.product_stock)
         if propagate_price:
             self._calculate_price(sc_network)
+        if self.exogenous_price_factor is not None:
+            # a market price set outside the model replaces the pass-through (delta_price_input is
+            # still computed and reported, but does not enter the price)
+            self.price = self.eq_price * self.exogenous_price_factor
 
     def plan_purchase(self, adaptive_inventories: bool, adaptive_weight: bool,
                       capacity_constrained: bool = False, input_constrained: bool = False):

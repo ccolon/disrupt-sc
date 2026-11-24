@@ -81,6 +81,14 @@ class SimParams:
     # Per step at most min(1, days_per_step/tau) of idle can be activated (or
     # active mothballed), so a firm reaches full mobilization in ~tau.
     time_to_activate_idle_capital: float = 30.0
+    # Exogenous price paths (Hormuz Q63, 24 Nov 2026): {key: {step: multiplier}}, key = a sector
+    # ("Oil") or a region_sector ("SAU_Oil", which wins over the sector). From each listed step
+    # on, the firms of that key sell at eq_price x multiplier (piecewise constant, 1 before the
+    # first listed step), in place of their input-cost pass-through. Their buyers pass the change
+    # on only with propagate_input_price_change. Prices move money, not quantities: households
+    # buy fixed baskets (the change shows as extra_spending) and the give-up rule reads transport
+    # costs. Empty = off.
+    exogenous_price_paths: dict = field(default_factory=dict)
     sensitivity: dict = field(default_factory=dict)
     # Per-file export switches (KI-33): link_data.csv (one row per commercial
     # link and step, 4-6 GB on the EU scope) and inventory_data.csv (one row per
@@ -137,6 +145,11 @@ class AgentParams:
     # country's average density.
     per_sector_import_links: bool = False
     utilization_rate: float = 0.8
+    # Per-firm spare capacity (KI-92, Hormuz Q63, 24 Nov 2026): {key: u in (0, 1]}, key = a
+    # region_sector ("SAU_Oil") or a sector ("Oil"); region_sector wins, then sector, then
+    # utilization_rate. A firm can raise output up to eq/u (u = 1: no spare capacity). Re-applied
+    # on every cache load (run.py _configure_firms), so not an agents cache key. Empty = off.
+    utilization_rate_by_region_sector: dict = field(default_factory=dict)
     # Partially-Binding Leontief: inputs below this share of a firm's intermediate
     # cost are non-critical (don't constrain output). 0.0 = strict Leontief.
     critical_input_threshold: float = 0.0

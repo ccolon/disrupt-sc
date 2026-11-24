@@ -270,6 +270,64 @@ def _parse_inventory_targets_by_region(raw) -> dict:
     return out
 
 
+def _parse_utilization_overrides(raw) -> dict:
+    """``utilization_rate_by_region_sector`` as {region_sector | sector: u}, 0 < u <= 1 (KI-92).
+
+    Whether a key matches any firm is logged when the rates are applied (run.py
+    _configure_firms). None / {} = off."""
+    if raw is None:
+        return {}
+    if not isinstance(raw, dict):
+        raise ValueError(f"utilization_rate_by_region_sector must be a mapping region_sector or sector -> "
+                         f"utilization rate (got {raw!r})")
+    out = {}
+    for key, u in raw.items():
+        if isinstance(u, bool) or not isinstance(u, (int, float)) or not 0.0 < u <= 1.0:
+            raise ValueError(f"utilization_rate_by_region_sector['{key}'] must be a number in (0, 1] (got {u!r})")
+        out[str(key)] = float(u)
+    return out
+
+
+def _parse_price_paths(raw) -> dict:
+    """``exogenous_price_paths`` as {sector | region_sector: {step: multiplier > 0}}, steps sorted (Hormuz Q63).
+
+    None / {} = off."""
+    if raw is None:
+        return {}
+    if not isinstance(raw, dict):
+        raise ValueError(f"exogenous_price_paths must be a mapping sector or region_sector -> {{step: multiplier}} "
+                         f"(got {raw!r})")
+    out = {}
+    for key, path in raw.items():
+        if not isinstance(path, dict) or not path:
+            raise ValueError(f"exogenous_price_paths['{key}'] must be a non-empty mapping step -> multiplier "
+                             f"(got {path!r})")
+        clean = {}
+        for step, m in path.items():
+            if isinstance(m, bool) or not isinstance(m, (int, float)) or not m > 0:
+                raise ValueError(f"exogenous_price_paths['{key}'][{step!r}] must be a number > 0 (got {m!r})")
+            clean[int(step)] = float(m)
+        out[str(key)] = dict(sorted(clean.items()))
+    return out
+
+
+def resolve_keyed(mapping: dict, region_sector: str, sector: str, default=None):
+    """The value of *mapping* for a firm: its region_sector key first, then its sector, else *default*."""
+    if region_sector in mapping:
+        return mapping[region_sector]
+    return mapping.get(sector, default)
+
+
+def price_factor(path: dict, time_step: int) -> float:
+    """Multiplier of a piecewise-constant price path at *time_step* (1 before its first step)."""
+    m = 1.0
+    for step, value in path.items():
+        if step > time_step:
+            break
+        m = value
+    return m
+
+
 def _parse_monitored_edges(raw) -> tuple:
     """``monitored_edges`` as a tuple of edge names (reporting only, Hormuz A26, 18 Nov 2026).
 
@@ -412,6 +470,7 @@ def build_params(config: dict) -> tuple[TransportParams, SimParams, AgentParams,
         capacity_constrained_orders=config.get("capacity_constrained_orders", False),
         input_constrained_orders=bool(config.get("input_constrained_orders", False)),
         time_to_activate_idle_capital=config.get("time_to_activate_idle_capital", 30.0),
+        exogenous_price_paths=_parse_price_paths(config.get("exogenous_price_paths")),
         sensitivity=config.get("sensitivity") or {},
         export_link_data=bool(config.get("export_link_data", True)),
         export_inventory_data=bool(config.get("export_inventory_data", True)),
@@ -433,6 +492,8 @@ def build_params(config: dict) -> tuple[TransportParams, SimParams, AgentParams,
         weight_localization_import=config.get("weight_localization_import", 0.0),
         per_sector_import_links=config.get("per_sector_import_links", False),
         utilization_rate=config.get("utilization_rate", 0.8),
+        utilization_rate_by_region_sector=_parse_utilization_overrides(
+            config.get("utilization_rate_by_region_sector")),
         critical_input_threshold=config.get("critical_input_threshold", 0.0),
         inventory_duration_targets=config.get("inventory_duration_targets", {}),
         inventory_duration_targets_by_region=_parse_inventory_targets_by_region(

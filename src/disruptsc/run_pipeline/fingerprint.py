@@ -376,6 +376,12 @@ def build_fingerprint(config: dict, *, criticality_duration: int | None = None) 
                    if isinstance(d, dict) and d.get("type") == "export_ban"]
     if export_bans:
         payload["export_bans"] = export_bans
+    # Per-firm spare capacity and exogenous price paths (Hormuz Q63, 24 Nov 2026): run provenance,
+    # added only when set (as the export bans), so every other fingerprint keeps its hash. Neither is
+    # a stage-cache key: both are applied after the caches are loaded.
+    for key in ("utilization_rate_by_region_sector", "exogenous_price_paths"):
+        if config.get(key):
+            payload[key] = config[key]
     return payload
 
 

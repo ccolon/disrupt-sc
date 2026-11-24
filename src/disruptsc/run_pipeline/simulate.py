@@ -293,6 +293,7 @@ def set_initial_conditions(sc_network, firms, households, countries,
         firm.reconstruction_sales = 0.0
         firm.price = firm.eq_price
         firm.delta_price_input = 0.0
+        firm.exogenous_price_factor = None
         # An export ban active when the previous run ended must not carry into the
         # next run's t=0 (thesis audit V07, Oct 2026); bans re-set it every step.
         firm.export_ban_shares = {}
@@ -486,7 +487,13 @@ def _run_one_time_step(time_step, sc_network, transport_network,
     for firm in firms.values():
         firm.retrieve_orders(sc_network)
 
-    # 2. Production planning
+    # 2. Production planning (exogenous prices first: plan_production sets the firm's price)
+    if sp.exogenous_price_paths:
+        from disruptsc.config import price_factor, resolve_keyed
+        for firm in firms.values():
+            path = resolve_keyed(sp.exogenous_price_paths, firm.region_sector, firm.sector)
+            if path is not None:
+                firm.exogenous_price_factor = price_factor(path, time_step)
     for firm in firms.values():
         firm.plan_production(sc_network, sp.propagate_input_price_change)
 

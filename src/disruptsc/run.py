@@ -229,6 +229,18 @@ def execute(config: dict, *, cache: str | None = None,
         another value is corrected here (same contract as the household
         inventory config).
         """
+        # Spare capacity per region_sector or sector (KI-92, Hormuz Q63): initialize_production and
+        # initialize_capital (set_initial_conditions) size capacity and idle capital from it.
+        u_map = ap.utilization_rate_by_region_sector
+        if u_map:
+            from disruptsc.config import resolve_keyed
+            used = set()
+            for firm in firms.values():
+                firm.utilization_rate = resolve_keyed(u_map, firm.region_sector, firm.sector, ap.utilization_rate)
+                used.update(k for k in (firm.region_sector, firm.sector) if k in u_map)
+            unused = sorted(set(u_map) - used)
+            if unused:
+                logging.warning(f"utilization_rate_by_region_sector: no firm matches {unused}")
         for firm in firms.values():
             firm.critical_input_threshold = ap.critical_input_threshold
             # the refill time of a stock gap (config inventory_restoration_time, days -> steps) acts in
