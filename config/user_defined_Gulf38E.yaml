@@ -167,6 +167,28 @@ weight_localization_household: 4
 utilization_rate: 0.8
 rationing_mode: "equal"
 propagate_input_price_change: False
+# Hormuz decision Q63 (24 Nov 2026, the user: remove spare oil and gas capacity outside the Gulf, "but can we
+# quantify this spare capacity from data?"; disrupt-sc KI-92). A firm can raise output up to eq / u. Sources:
+# disrupt-sc-studies/hormuz/calibration/q64_spare_capacity (spare_capacity_sources.csv, README.md).
+# - Oil, the five Gulf OPEC members: EIA STEO February 2026 (sheet 3dtab, January 2026) gives OPEC Middle East
+#   (Iran, Iraq, Kuwait, Saudi Arabia, UAE) a capacity of 27.195 mb/d and a surplus of 3.595 mb/d on a crude
+#   output of 23.60 (9.85 + 3.52 + 4.33 + 2.56 + 3.34): u = 23.60 / 27.195 = 0.868, the same for the five (EIA
+#   gives no country split). They can use it only through the bypass routes.
+# - Oil elsewhere: u = 1 (no spare). EIA: the other OPEC members hold 0.04 mb/d of surplus on 4.955 of capacity
+#   (0.8 %), and EIA counts no surplus outside OPEC (definition: output that can be brought on within 90 days and
+#   sustained 90 days). Qatar, Bahrain and Oman are outside OPEC.
+# - Gas everywhere: u = 1. IGU World LNG Report 2026 (end-2025 capacity, 2025 exports): Qatar 81.5 Mt on 77.1 Mtpa
+#   and Oman above nameplate, USA 94.7 % and Australia 94.4 % used; the idle capacity of Algeria (38 %), Nigeria
+#   (67 %), Egypt and Russia is held by feedgas, security, domestic demand or sanctions, so it is not spare.
+# Every other sector keeps utilization_rate (0.8).
+utilization_rate_by_region_sector:
+  Oil: 1.0
+  Gas: 1.0
+  SAU_Oil: 0.868
+  ARE_Oil: 0.868
+  KWT_Oil: 0.868
+  IRQ_Oil: 0.868
+  IRN_Oil: 0.868
 explicit_service_firm: True
 # Q30 (the user, 18 Nov 2026): the 2 % materiality floor, composed with the survey matrix
 critical_input_threshold: 0.02
