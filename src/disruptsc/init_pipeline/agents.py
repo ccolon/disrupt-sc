@@ -15,6 +15,7 @@ from disruptsc.agents.household import Household, GovernmentDemand, InvestmentDe
 from disruptsc.agents.country import Country
 from disruptsc.network.mrio import Mrio, Selection, rescale_monetary_values, _UNITS
 from disruptsc.params import AgentParams
+from disruptsc.config import resolve_keyed
 
 
 # ======================================================================
@@ -192,7 +193,9 @@ def create_firms(firm_table: pd.DataFrame, params: AgentParams) -> dict[str, Fir
             monetary_unit_factor=monetary_unit_factor,
             target_margin=row.get("target_margin", 0.2),
             transport_share=row.get("transport_share", 0.2),
-            utilization_rate=params.utilization_rate,
+            # per region_sector or sector when set (KI-92); run.py _configure_firms re-applies it on cache load
+            utilization_rate=resolve_keyed(params.utilization_rate_by_region_sector, row["region_sector"],
+                                           row["sector"], params.utilization_rate),
             critical_input_threshold=params.critical_input_threshold,
             inventory_restoration_time=params.inventory_restoration_time,
             capital_to_value_added_ratio=params.capital_to_value_added_ratio,
