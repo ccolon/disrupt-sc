@@ -334,21 +334,21 @@ cargo_mode_eligibility:
 # Edge names: disrupt-sc-data/Gulf/Transport/EDITS.md (step 3).
 capacity_constraint: True
 transport_capacity_overrides:
-  border_crossing_al_ain_al_buraimi: {crude: 0, lng: 0}
-  border_crossing_al_batha_al_ghuwaifat: {crude: 0}
+  border_crossing_al_ain_al_buraimi: {crude: 0, lng: 0, liquid_bulk: 0}
+  border_crossing_al_batha_al_ghuwaifat: {crude: 0, liquid_bulk: 0}
   border_crossing_abu_samra_salwa: {crude: 0}
   border_crossing_nuwaiseeb_khafji: {crude: 0}
   border_crossing_king_fahd_causeway: {crude: 0}
-  border_crossing_khatmat_malaha: {crude: 0, lng: 0}
-  border_road_SAU_ARE_1: {crude: 0}
-  border_road_SAU_ARE_2: {crude: 0}
-  border_road_SAU_ARE_3: {crude: 0}
+  border_crossing_khatmat_malaha: {crude: 0, lng: 0, liquid_bulk: 0}
+  border_road_SAU_ARE_1: {crude: 0, liquid_bulk: 0}
+  border_road_SAU_ARE_2: {crude: 0, liquid_bulk: 0}
+  border_road_SAU_ARE_3: {crude: 0, liquid_bulk: 0}
   border_road_SAU_QAT_1: {crude: 0}
   border_road_SAU_QAT_2: {crude: 0}
   border_road_SAU_KWT_1: {crude: 0}
   border_road_SAU_KWT_2: {crude: 0}
   border_road_SAU_KWT_3: {crude: 0}
-  border_road_ARE_OMN_1: {crude: 0, lng: 0}
+  border_road_ARE_OMN_1: {crude: 0, lng: 0, liquid_bulk: 0}
   border_road_SAU_OMN_1: {crude: 0, lng: 0}
   border_road_IRQ_IRN_1: {crude: 0}
   border_road_IRQ_IRN_2: {crude: 0}
@@ -365,6 +365,12 @@ transport_capacity_overrides:
   # land-side connectors of port_fujairah (the Habshan-Fujairah pipeline carries crude only).
   connector_roads_maritime_fujairah: {crude: 0, lng: 0, liquid_bulk: 0}
   connector_roads_pipelines_fujairah: {crude: 0, liquid_bulk: 0}
+  # Hormuz decision Q65 (24 Nov 2026, the user: "Yes, bar and rerun"; disrupt-sc KI-94): with Fujairah barred, the
+  # refined products went by road across border_crossing_khatmat_malaha (up to 621 kb/d) to Sohar, Mina al Fahal and
+  # Khor Fakkan, about 0.9 Mt a week leaving the Gulf as before (Gulf38 baseline a6g38q63, hormuz/runs 333d694d).
+  # liquid_bulk is barred on every land border edge of the UAE, as crude is (entries at the top of this block: the
+  # three crossings al_ain_al_buraimi, al_batha_al_ghuwaifat, khatmat_malaha and border_road_SAU_ARE_1-3,
+  # border_road_ARE_OMN_1). Saudi Arabia's Red Sea exports and Khor Fakkan, inside the UAE, keep their lanes.
   # Hormuz decision Q42 (20 Nov 2026, "Yes, all such ports"): outside the Strait, crude reaches the sea only where a
   # crude terminal exists - Fujairah (pipeline only, Q39), Mina al Fahal, Yanbu, Duqm (Ras Markaz). The six lanes
   # outside the Strait without one have crude barred on every land connector: under the Strait shock the pilot sent
