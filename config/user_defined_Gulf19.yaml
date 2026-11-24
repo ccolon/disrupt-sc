@@ -335,8 +335,13 @@ transport_capacity_overrides:
   # the UAE. Both road connectors at the Fujairah pipeline end are barred (roads-maritime to the port, and the
   # roads-pipelines connector to the pipeline end: crude could cross the pipeline node without a pipeline edge,
   # the KI-67 pattern). Names: disrupt-sc-data Gulf/Transport/EDITS.md, step 7.
-  connector_roads_maritime_fujairah: {crude: 0, lng: 0}
-  connector_roads_pipelines_fujairah: {crude: 0}
+  # Hormuz decision Q63 (24 Nov 2026, the user: block refined products on the road to Fujairah, as crude and LNG;
+  # disrupt-sc KI-94): in the Gulf38 baseline (dfd3f4f9, persists, seed 0) refined products sailed inside the Gulf
+  # to Jebel Ali and went by road to Fujairah (connector 1.5 t of liquid bulk at t=0, 867 kt in week 10, about
+  # 0.9 mb/d by truck; Kuwait's refined exports -0.0 % over weeks 1-44). liquid_bulk is barred on the three
+  # land-side connectors of port_fujairah (the Habshan-Fujairah pipeline carries crude only).
+  connector_roads_maritime_fujairah: {crude: 0, lng: 0, liquid_bulk: 0}
+  connector_roads_pipelines_fujairah: {crude: 0, liquid_bulk: 0}
   # Hormuz decision Q42 (20 Nov 2026, "Yes, all such ports"): outside the Strait, crude reaches the sea only where a
   # crude terminal exists - Fujairah (pipeline only, Q39), Mina al Fahal, Yanbu, Duqm (Ras Markaz). The six lanes
   # outside the Strait without one have crude barred on every land connector: under the Strait shock the pilot sent
@@ -365,7 +370,7 @@ transport_capacity_overrides:
   # 0.07-0.16 of t=0 (the Strait carries 5-14 % of its LNG). Side effect at t=0: Jeddah Islamic's 87 kt/week of
   # Gas-sector trade (the class also holds LPG) moves to port_dammam, 2.4 % above its capacity; the gate re-sends
   # 23 kt/week to Ras Tanura, nothing is blocked (disrupt-sc-studies/hormuz/calibration/q49_checks).
-  connector_pipelines_maritime_fujairah: {lng: 0}
+  connector_pipelines_maritime_fujairah: {lng: 0, liquid_bulk: 0}
   connector_roads_maritime_duqm: {lng: 0}
   connector_roads_maritime_mina_al_fahal: {lng: 0}
   connector_pipelines_maritime_mina_al_fahal: {lng: 0}
