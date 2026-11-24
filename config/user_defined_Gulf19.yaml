@@ -339,15 +339,15 @@ transport_capacity_overrides:
   border_crossing_nuwaiseeb_khafji: {crude: 0}
   border_crossing_king_fahd_causeway: {crude: 0}
   border_crossing_khatmat_malaha: {crude: 0, lng: 0, liquid_bulk: 0}
-  border_road_SAU_ARE_1: {crude: 0, liquid_bulk: 0}
-  border_road_SAU_ARE_2: {crude: 0, liquid_bulk: 0}
-  border_road_SAU_ARE_3: {crude: 0, liquid_bulk: 0}
+  border_road_SAU_ARE_1: {crude: 0}
+  border_road_SAU_ARE_2: {crude: 0}
+  border_road_SAU_ARE_3: {crude: 0}
   border_road_SAU_QAT_1: {crude: 0}
   border_road_SAU_QAT_2: {crude: 0}
   border_road_SAU_KWT_1: {crude: 0}
   border_road_SAU_KWT_2: {crude: 0}
   border_road_SAU_KWT_3: {crude: 0}
-  border_road_ARE_OMN_1: {crude: 0, lng: 0, liquid_bulk: 0}
+  border_road_ARE_OMN_1: {crude: 0, lng: 0}
   border_road_SAU_OMN_1: {crude: 0, lng: 0}
   border_road_IRQ_IRN_1: {crude: 0}
   border_road_IRQ_IRN_2: {crude: 0}
@@ -367,9 +367,13 @@ transport_capacity_overrides:
   # Hormuz decision Q65 (24 Nov 2026, the user: "Yes, bar and rerun"; disrupt-sc KI-94): with Fujairah barred, the
   # refined products went by road across border_crossing_khatmat_malaha (up to 621 kb/d) to Sohar, Mina al Fahal and
   # Khor Fakkan, about 0.9 Mt a week leaving the Gulf as before (Gulf38 baseline a6g38q63, hormuz/runs 333d694d).
-  # liquid_bulk is barred on every land border edge of the UAE, as crude is (entries at the top of this block: the
-  # three crossings al_ain_al_buraimi, al_batha_al_ghuwaifat, khatmat_malaha and border_road_SAU_ARE_1-3,
-  # border_road_ARE_OMN_1). Saudi Arabia's Red Sea exports and Khor Fakkan, inside the UAE, keep their lanes.
+  # liquid_bulk is barred on the UAE's three land border crossings (entries at the top of this block:
+  # border_crossing_al_ain_al_buraimi, _al_batha_al_ghuwaifat, _khatmat_malaha), the only edges of the network
+  # between the UAE and Oman or Saudi Arabia. The border_road_* edges next to them lie inside one country
+  # (SAU_ARE_2 and _3: the E11 inside the UAE, the only road to ADNOC's Bab, Bu Hasa and Shah fields; ARE_OMN_1:
+  # Buraimi-Sohar inside Oman; SAU_ARE_1: inside Saudi Arabia) and keep liquid bulk: barred there, 4 links to
+  # those fields had no route and the runs stopped at init (a6g38q65 on edc3ee5a). Saudi Arabia's Red Sea exports
+  # and Khor Fakkan, inside the UAE, keep their lanes.
   # Hormuz decision Q42 (20 Nov 2026, "Yes, all such ports"): outside the Strait, crude reaches the sea only where a
   # crude terminal exists - Fujairah (pipeline only, Q39), Mina al Fahal, Yanbu, Duqm (Ras Markaz). The six lanes
   # outside the Strait without one have crude barred on every land connector: under the Strait shock the pilot sent
