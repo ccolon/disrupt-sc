@@ -333,12 +333,22 @@ cargo_mode_eligibility:
 # Edge names: disrupt-sc-data/Gulf/Transport/EDITS.md (step 3).
 capacity_constraint: True
 transport_capacity_overrides:
-  border_crossing_al_ain_al_buraimi: {crude: 0, lng: 0, liquid_bulk: 0}
+  # Hormuz decision Q70 (26 Nov 2026, the user: "Cap the Oman exits"; disrupt-sc KI-99): containers and dry bulk on
+  # the road exits into Oman. Without a capacity, the Q69 tests (persists, weeks 10-30) sent 2.5 Mt a week across
+  # border_crossing_khatmat_malaha and land routes replaced 84 % of the containers the Strait lost, against about
+  # 1,150 trucks a day observed and 20-30 % of the region's container trade by land bridges (Xeneta). Totals:
+  # khatmat_malaha (Hatta + the Sharjah corridor) 1,150 loaded trucks a day x 16.1 t = 18,560 t a day; the Empty
+  # Quarter road (border_road_SAU_OMN_1) 830 m USD of goods in March 2026 at 2,960 USD a tonne = 9,050 t a day;
+  # al_ain_al_buraimi no figure: its pre-war flow. Split container/dry bulk by each crossing's undisturbed mix, never
+  # below 1.1 x the undisturbed flow (sources and arithmetic: disrupt-sc-studies/hormuz/results/q69_tests/
+  # evidence_anchors.csv, q70_caps in README.md). The UAE east coast (Khor Fakkan, Fujairah) and the Saudi Red Sea
+  # ports stay bounded by their port capacities (Q27), which the evidence matches for Khor Fakkan.
+  border_crossing_al_ain_al_buraimi: {crude: 0, lng: 0, liquid_bulk: 0, container: 47.1, dry_bulk: 15.7}
   border_crossing_al_batha_al_ghuwaifat: {crude: 0, liquid_bulk: 0}
   border_crossing_abu_samra_salwa: {crude: 0, liquid_bulk: 0}
   border_crossing_nuwaiseeb_khafji: {crude: 0, liquid_bulk: 0}
   border_crossing_king_fahd_causeway: {crude: 0, liquid_bulk: 119.4}
-  border_crossing_khatmat_malaha: {crude: 0, lng: 0, liquid_bulk: 0}
+  border_crossing_khatmat_malaha: {crude: 0, lng: 0, liquid_bulk: 0, container: 11680, dry_bulk: 6880}
   border_road_SAU_ARE_1: {crude: 0}
   border_road_SAU_ARE_2: {crude: 0}
   border_road_SAU_ARE_3: {crude: 0}
@@ -348,7 +358,7 @@ transport_capacity_overrides:
   border_road_SAU_KWT_2: {crude: 0, liquid_bulk: 0}
   border_road_SAU_KWT_3: {crude: 0, liquid_bulk: 0}
   border_road_ARE_OMN_1: {crude: 0, lng: 0}
-  border_road_SAU_OMN_1: {crude: 0, lng: 0, liquid_bulk: 531.6}
+  border_road_SAU_OMN_1: {crude: 0, lng: 0, liquid_bulk: 531.6, container: 4720, dry_bulk: 4330}
   border_road_IRQ_IRN_1: {crude: 0}
   border_road_IRQ_IRN_2: {crude: 0}
   border_road_IRQ_KWT_1: {crude: 0, liquid_bulk: 0}
