@@ -411,12 +411,12 @@ transport_capacity_overrides:
   # what passes the Strait. (2) the land crossings out of Kuwait, Qatar and Bahrain into Saudi Arabia and out of
   # Saudi Arabia into Oman (entries at the top of this block) get the same capacity from their own undisturbed
   # flow: no more than before the war (0 at Salwa, Nuwaiseeb-Khafji, the Kuwait-Saudi and Kuwait-Iraq roads).
-  # Neither binds in the undisturbed runs. Gulf19 and Gulf38E keep no such capacity yet (their own undisturbed
-  # flows are needed first); there the overlay's connector cuts cannot bind and the engine says so.
+  # Neither binds in the undisturbed runs. Q69 (26 Nov 2026): the four offshore-supply links of step 13 (khafji,
+  # ras_laffan_2, assaluyeh_2, _3: two-node lanes to offshore fields, no way out of the Gulf) take no capacity;
+  # Gulf19 and Gulf38E have their own block since Q69. (Earlier text: Gulf19 and Gulf38E keep no such capacity yet (their own undisturbed
+  # flows are needed first); there the overlay's connector cuts cannot bind and the engine says so.)
   connector_roads_maritime_al_maqal: {liquid_bulk: 12763.1}
   connector_roads_maritime_assaluyeh: {liquid_bulk: 1474.2}
-  connector_roads_maritime_assaluyeh_2: {liquid_bulk: 1247.6}
-  connector_roads_maritime_assaluyeh_3: {liquid_bulk: 1820.7}
   connector_roads_maritime_bandar_abbas: {liquid_bulk: 0}
   connector_roads_maritime_bandar_lengeh: {liquid_bulk: 0}
   connector_roads_maritime_bushehr: {liquid_bulk: 1418.1}
@@ -424,12 +424,10 @@ transport_capacity_overrides:
   connector_roads_maritime_hamad: {liquid_bulk: 12193.7}
   connector_roads_maritime_imam_khomeini: {liquid_bulk: 59853.1}
   connector_roads_maritime_jebel_ali: {liquid_bulk: 28726.5}
-  connector_roads_maritime_khafji: {liquid_bulk: 0}
   connector_roads_maritime_khalifa: {liquid_bulk: 4284.2}
   connector_roads_maritime_khalifa_bin_salman: {liquid_bulk: 6471.3}
   connector_roads_maritime_khor_al_zubair: {liquid_bulk: 0}
   connector_roads_maritime_ras_laffan: {liquid_bulk: 496.2}
-  connector_roads_maritime_ras_laffan_2: {liquid_bulk: 160.8}
   connector_roads_maritime_ras_tanura: {liquid_bulk: 2717.2}
   connector_roads_maritime_shuwaikh: {liquid_bulk: 22052.2}
   connector_roads_maritime_umm_qasr: {liquid_bulk: 0}
