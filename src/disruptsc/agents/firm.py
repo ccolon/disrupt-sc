@@ -90,6 +90,9 @@ class Firm:
     input_needs: dict[str, float] = field(default_factory=dict)
     eq_needs: dict[str, float] = field(default_factory=dict)
     purchase_plan: dict[str, float] = field(default_factory=dict)
+    # KI-100: the part of purchase_plan that covers this step's input needs (the rest restores stock); sent as
+    # link.order_need, read by suppliers rationing with rationing_mode 'need_first'.
+    purchase_plan_need: dict[str, float] = field(default_factory=dict)
     purchase_plan_per_input: dict[str, float] = field(default_factory=dict)
 
     # --- Financial state ---
@@ -112,6 +115,8 @@ class Firm:
 
     # --- Order / delivery ---
     order_book: dict[str, float] = field(default_factory=dict)
+    # KI-100: the need part of each client's order, snapshotted with order_book (rationing_mode 'need_first').
+    order_book_need: dict[str, float] = field(default_factory=dict)
     total_order: float = 0.0
     eq_total_order: float = 0.0
     total_input: float = 0.0  # sum of realized deliveries from all suppliers
@@ -237,10 +242,13 @@ class Firm:
     def retrieve_orders(self, sc_network: ScNetwork):
         """Extract orders placed by all clients from the SC network."""
         self.order_book = {}
+        self.order_book_need = {}
         self.total_order = 0.0
         for _, client, data in sc_network.out_edges(self, data=True):
             link: CommercialLink = data["object"]
             self.order_book[client.pid] = link.order
+            need = getattr(link, "order_need", None)          # None: the whole order is need (KI-100)
+            self.order_book_need[client.pid] = link.order if need is None else max(0.0, min(need, link.order))
             self.total_order += link.order
         if self.reconstruction_demand > 0:
             self.total_order += self.reconstruction_demand
@@ -266,6 +274,7 @@ class Firm:
         for supplier, _, data in sc_network.in_edges(self, data=True):
             link: CommercialLink = data["object"]
             link.order = self.purchase_plan.get(supplier.pid, 0.0)
+            link.order_need = min(link.order, self.purchase_plan_need.get(supplier.pid, link.order))   # KI-100
 
     def update_supplier_satisfaction(self, sc_network: ScNetwork,
                                      smoothing: float = SATISFACTION_SMOOTHING):
@@ -692,9 +701,11 @@ class Firm:
         still falling, against never below 0.999 with the clamp). At rest nothing changes.
         """
         self.purchase_plan = {}
+        self.purchase_plan_need = {}
         self.purchase_plan_per_input = {}
         pools = self._pooled_inputs()
         pool_total: dict[str, float] = {}
+        pool_need: dict[str, float] = {}       # KI-100: the need part of pool_total (the rest restores stock)
         pool_of: dict[str, str] = {}
         for pool, members in pools.items():
             need = desired = current = 0.0
@@ -708,6 +719,7 @@ class Firm:
             restoration = max(0.0, desired - current) / max(self.inventory_restoration_time, 1.0)
             total = need + restoration
             pool_total[pool] = total
+            pool_need[pool] = need
             eq_pool = sum(self.eq_needs.get(i, 0.0) for i in members)
             for input_id in members:
                 share = (self.eq_needs.get(input_id, 0.0) / eq_pool) if (len(members) > 1 and eq_pool > EPSILON) else 1.0
@@ -741,7 +753,9 @@ class Firm:
                 # the input again. With no supplier to prefer, the firm orders by baseline shares
                 # instead, as it does without switching, and the signals recover once deliveries do.
                 w, total_w = base, pool_base_weight.get(pool, 0.0)
-            self.purchase_plan[supplier_id] = pool_total.get(pool, 0.0) * (w / total_w if total_w > EPSILON else 0.0)
+            split = w / total_w if total_w > EPSILON else 0.0
+            self.purchase_plan[supplier_id] = pool_total.get(pool, 0.0) * split
+            self.purchase_plan_need[supplier_id] = pool_need.get(pool, 0.0) * split
 
     def _calculate_price(self, sc_network: ScNetwork):
         """Pass through the change in the *unit* cost of inputs.
@@ -846,9 +860,32 @@ class Firm:
                     link.served_order = ordered
                     link.delivery = ordered * other_ration
                     link.delivery_in_tons = link.delivery * self.monetary_unit_factor / self.usd_per_ton if self.usd_per_ton > 0 else 0.0
+            elif rationing_mode == "need_first":
+                # KI-100 (26 Nov 2026): serve every client's need for this step first (pro rata if even the needs
+                # cannot all be met), then share what is left over the stock-restoration parts of the orders.
+                # Under proportional rationing a buyer refilling its stock takes a share of a scarce good from
+                # buyers that only need their current flow; with no spare capacity (oil and gas at utilization
+                # 1.0) the refill orders never end and either pile up upstream or starve the producers' own
+                # suppliers. As household_first, reconstruction demand (outside the graph) takes the leftover.
+                links = []
+                need_total = rest_total = 0.0
+                for _, client, data in sc_network.out_edges(self, data=True):
+                    link: CommercialLink = data["object"]
+                    ordered = self.order_book.get(client.pid, 0.0)
+                    need = max(0.0, min(ordered, self.order_book_need.get(client.pid, ordered)))
+                    links.append((link, ordered, need))
+                    need_total += need
+                    rest_total += ordered - need
+                need_ration = min(1.0, available / need_total) if need_total > EPSILON else 1.0
+                remainder = max(0.0, available - need_total * need_ration)
+                rest_ration = min(1.0, remainder / rest_total) if rest_total > EPSILON else 1.0
+                for link, ordered, need in links:
+                    link.served_order = ordered
+                    link.delivery = need * need_ration + (ordered - need) * rest_ration
+                    link.delivery_in_tons = link.delivery * self.monetary_unit_factor / self.usd_per_ton if self.usd_per_ton > 0 else 0.0
             else:
                 raise ValueError(
-                    f"Unknown rationing_mode {rationing_mode!r}; expected 'equal' or 'household_first'"
+                    f"Unknown rationing_mode {rationing_mode!r}; expected 'equal', 'household_first' or 'need_first'"
                 )
 
     def _withhold_export(self, link: CommercialLink, client, shares: dict):

@@ -82,7 +82,8 @@ Each step in `run_pipeline/simulate.py::_run_one_time_step`:
    output hard, "important" inputs bind softly, immaterial inputs
    (cost share below `critical_input_threshold`) never bind;
 7. countries then firms deliver against the retrieved order book, rationing
-   when stock is short (`equal` or `household_first`); shipments traverse
+   when stock is short (`equal`, `household_first`, or `need_first`: each
+   client's need for the step before any stock restoration); shipments traverse
    the transport network (or bypass it for service sectors / transport-off
    runs), rerouting around disrupted edges when an acceptable alternative
    exists; with `capacity_constraint` on, the **capacity gate** then rations

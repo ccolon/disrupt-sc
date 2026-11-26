@@ -31,6 +31,9 @@ class Household:
     sector_consumption: dict[str, float] = field(default_factory=dict)
     retailers: dict = field(default_factory=dict)  # supplier_id -> {sector, weight}
     purchase_plan: dict[str, float] = field(default_factory=dict)
+    # KI-100: the part of purchase_plan that covers this step's consumption (the rest restores the stock); sent as
+    # link.order_need, read by suppliers rationing with rationing_mode 'need_first'.
+    purchase_plan_need: dict[str, float] = field(default_factory=dict)
     use_inventories: bool = False
     inventory: dict[str, float] = field(default_factory=dict)
     inventory_duration_target: dict[str, float] = field(default_factory=dict)
@@ -123,7 +126,7 @@ class Household:
             restoration = max(0.0, target_inventory - current_inv) / max(self.inventory_restoration_time, 1.0)
             sector_totals[sector] = need + restoration
 
-        self._set_purchase_plan_from_sector_totals(sector_totals)
+        self._set_purchase_plan_from_sector_totals(sector_totals, sector_needs=self.sector_consumption)
 
     # ------------------------------------------------------------------
     # Simulation loop
@@ -148,6 +151,7 @@ class Household:
         for supplier, _, data in sc_network.in_edges(self, data=True):
             link: CommercialLink = data["object"]
             link.order = self.purchase_plan.get(supplier.pid, 0.0)
+            link.order_need = min(link.order, self.purchase_plan_need.get(supplier.pid, link.order))   # KI-100
 
     def receive_products(self, sc_network: ScNetwork,
                          transport_network: TransportNetwork,
@@ -230,9 +234,14 @@ class Household:
             "extra_spending_per_sector": dict(self.extra_spending_per_sector),
         }
 
-    def _set_purchase_plan_from_sector_totals(self, sector_totals: dict[str, float]):
-        """Distribute sector-level purchases across retailers using existing weights."""
+    def _set_purchase_plan_from_sector_totals(self, sector_totals: dict[str, float],
+                                              sector_needs: dict[str, float] | None = None):
+        """Distribute sector-level purchases across retailers using existing weights.
+
+        ``sector_needs`` (KI-100): the part of each sector total that covers this step's consumption; the rest
+        restores the stock. Distributed the same way into purchase_plan_need; None = the whole total is need."""
         self.purchase_plan = {}
+        self.purchase_plan_need = {}
         for sector, amount in sector_totals.items():
             retailer_ids = [
                 sid for sid, info in self.retailers.items()
@@ -246,6 +255,8 @@ class Household:
                 weight = self.retailers[sid].get("weight", 1.0)
                 share = weight / total_weight if total_weight > EPSILON else 0.0
                 self.purchase_plan[sid] = amount * share
+                need = amount if sector_needs is None else min(amount, sector_needs.get(sector, amount))
+                self.purchase_plan_need[sid] = need * share
 
 
 @dataclass(eq=False)

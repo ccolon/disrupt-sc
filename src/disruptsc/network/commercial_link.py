@@ -50,6 +50,11 @@ class CommercialLink:
 
     # --- Flow state ---
     order: float = 0.0
+    # KI-100 (26 Nov 2026): the part of `order` the buyer needs for this step's use (production inputs or
+    # consumption); the rest restores its stock. Read by rationing_mode 'need_first'. None = the whole order is
+    # need (buyers that do not split it, and links unpickled from a cache built before this field: read it with
+    # getattr(link, "order_need", None)).
+    order_need: float | None = None
     # The order this step's delivery is serving. `order` itself is overwritten
     # mid-step with the NEXT step's order (agents send new orders before
     # deliveries execute), so any delivery/order ratio must use served_order —
@@ -373,6 +378,7 @@ class CommercialLink:
 
     def __setstate__(self, state: dict):
         self.__dict__.update(state)
+        self.__dict__.setdefault("order_need", None)   # links cached before KI-100: the whole order is need
         # Restore transient fields to the same values reset_transport_tracking()
         # would write at the start of the next step.
         self.pipelined_share = 0.0

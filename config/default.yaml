@@ -350,6 +350,10 @@ critical_input_threshold: 0.0
 # Possible values are:
 # - 'equal': all clients are equally rationned in proportion of their order
 # - 'household_first': if the firm sells to both households and other firms, then households are served first
+# - 'need_first': every client's need for this step (production inputs, consumption) is served first, pro rata if
+#   the needs alone exceed the stock; what is left is shared over the stock-restoration parts of the orders
+#   (KI-100: under 'equal' a buyer refilling its stock takes a share of a scarce good from buyers that only need
+#   their current flow, which with no spare capacity piles up upstream or starves the producers' own suppliers)
 rationing_mode: "equal"
 
 # Set the number of supplier that firms have for each type of input

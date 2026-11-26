@@ -81,6 +81,7 @@ class Country:
         for supplier, _, data in sc_network.in_edges(self, data=True):
             link: CommercialLink = data["object"]
             link.order = self.purchase_plan.get(supplier.pid, 0.0)
+            link.order_need = link.order          # countries hold no stock: the whole order is need (KI-100)
 
     def deliver(self, sc_network: ScNetwork,
                 transport_network: TransportNetwork,

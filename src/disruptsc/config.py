@@ -433,9 +433,9 @@ def build_params(config: dict) -> tuple[TransportParams, SimParams, AgentParams,
     cap_enabled = _parse_capacity_constraint(config.get("capacity_constraint", False))
 
     rationing_mode = config.get("rationing_mode", "equal")
-    if rationing_mode not in ("equal", "household_first"):
+    if rationing_mode not in ("equal", "household_first", "need_first"):
         raise ValueError(
-            f"rationing_mode must be 'equal' or 'household_first' (got {rationing_mode!r})"
+            f"rationing_mode must be 'equal', 'household_first' or 'need_first' (got {rationing_mode!r})"
         )
 
     transport_params = TransportParams(
