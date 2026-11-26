@@ -325,6 +325,23 @@ cargo_mode_eligibility:
 # Edge names: disrupt-sc-data/Gulf/Transport/EDITS.md (step 3).
 capacity_constraint: True
 transport_capacity_overrides:
+  # Hormuz decision Q71 (26 Nov 2026, the user: "Cap air from airport data"; disrupt-sc KI-99): with the road exits into
+  # Oman capped (Q70) the containers flew out of the Gulf airports (8.6-9.6 Mt a week counted on every air edge; air
+  # has no capacity and carries nothing in the undisturbed runs). Each airport of the economies inside the Strait,
+  # and Riyadh and Jeddah (reached by road through Saudi Arabia), carries containers up to its 2025 cargo throughput
+  # (annual tonnes / 365; sources: disrupt-sc-studies/hormuz/results/q69_tests/evidence_anchors.csv); Basra and
+  # Baghdad (no figure) their undisturbed flow. Observed: Middle East air cargo demand fell during the war.
+  "DXB Dubai International": {container: 5890.4}   # 2.15 Mt in 2025 (ACI via Khaleej Times)
+  "DWC Al Maktoum International": {container: 1578.1}   # 576,000 t in 2023, the latest (Dubai Airports)
+  "AUH Abu Dhabi International": {container: 2109.6}   # nearly 770,000 t in 2025, the emirate's five airports (Abu Dhabi Airports via Khaleej Times)
+  "DOH Hamad International": {container: 7095.9}   # 2.59 Mt in 2025 (Hamad International)
+  "DMM King Fahd International": {container: 360.5}   # 131.6 kt in 2025 (GACA via Argaam)
+  "RUH King Khalid International": {container: 1579.7}   # 576.6 kt in 2025 (GACA via Argaam)
+  "JED King Abdulaziz International": {container: 1257.3}   # 458.9 kt in 2025 (GACA via Argaam)
+  "KWI Kuwait International": {container: 613.7}   # around 224 thousand t in 2025 (IATA, The value of air transport to Kuwait)
+  "BAH Bahrain International": {container: 1110.2}   # 405,217 t in 2025 (Bahrain Airport Company via Zawya)
+  "BSR Basra International": {container: 0}   # no figure found: its undisturbed flow (none)
+  "BGW Baghdad International": {container: 0}   # no figure found: its undisturbed flow (none)
   # Hormuz decision Q70 (26 Nov 2026, the user: "Cap the Oman exits"; disrupt-sc KI-99): containers and dry bulk on
   # the road exits into Oman. Without a capacity, the Q69 tests (persists, weeks 10-30) sent 2.5 Mt a week across
   # border_crossing_khatmat_malaha and land routes replaced 84 % of the containers the Strait lost, against about
