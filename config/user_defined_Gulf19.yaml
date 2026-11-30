@@ -498,7 +498,10 @@ transport_capacity_overrides:
   port_assaluyeh: 348096          # all cargo; V219 PortWatch (modelled), 2025: 127 Mt, an anomalous jump from 17.8 Mt
   port_bandar_abbas: 64084        # all cargo; V202,V205 PortWatch (modelled)
   port_bushehr: 4972              # all cargo; V208 PortWatch (modelled)
-  port_dammam: 142192             # all cargo; V031 official statistic (GASTAT 51.9 Mt, 2024)
+  port_dammam: 148270  # Hormuz Q73 (the user, 30 Nov 2026: "Raise to load x1.02"): its largest baseline load, 1,017,538 t/week
+  # (q73und_Gulf19_20261130, 10 seeds, the engine's baseline capacity check) x 1.02 / 7, so that it does not bind at t=0 (A4a rule;
+  # it bound since Q49, x1.07 in Gulf38 and x1.02 in Gulf19 in the Q72 sets). Data value 142192 (all cargo; V031 official
+  # statistic, GASTAT 51.9 Mt, 2024), as Gulf38E did at Q60 (x1.3).
   port_das_island: 16245          # all cargo; V221 PortWatch (modelled)
   port_duqm: 14682                # all cargo; V162 PortWatch (modelled)
   port_fujairah:
