@@ -674,6 +674,7 @@ monitored_edges:
   - "border_road_IRQ_IRN_1"
   - "border_road_IRQ_IRN_2"
   - "border_road_IRQ_KWT_1"
+  - "border_road_CAS_IRN_1"
   - "border_road_AFR_AFR_1"
   - "connector_roads_maritime_fujairah"
   - "connector_roads_pipelines_fujairah"
