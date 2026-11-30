@@ -371,14 +371,19 @@ transport_capacity_overrides:
   border_road_SAU_ARE_3: {crude: 0}
   border_road_SAU_QAT_1: {crude: 0}
   border_road_SAU_QAT_2: {crude: 0}
-  border_road_SAU_KWT_1: {crude: 0, liquid_bulk: 351.1}
+  border_road_SAU_KWT_1: {crude: 0, liquid_bulk: 526.2}
   border_road_SAU_KWT_2: {crude: 0, liquid_bulk: 0}
   border_road_SAU_KWT_3: {crude: 0, liquid_bulk: 0}
   border_road_ARE_OMN_1: {crude: 0, lng: 0}
-  border_road_SAU_OMN_1: {crude: 0, lng: 0, liquid_bulk: 531.6, container: 4720, dry_bulk: 4330}
+  border_road_SAU_OMN_1: {crude: 0, lng: 0, liquid_bulk: 563.8, container: 4720, dry_bulk: 4330}
   border_road_IRQ_IRN_1: {crude: 0}
   border_road_IRQ_IRN_2: {crude: 0}
   border_road_IRQ_KWT_1: {crude: 0, liquid_bulk: 0}
+  # Hormuz Q73 (30 Nov 2026): the overland link to CAS at its own undisturbed flow x1.02 per cargo (the user: "Its
+  # baseline flow"; largest week over q73und_Gulf19_20261130, 10 seeds x 2 weeks: results/q73_cas/edge_caps_Gulf19.csv);
+  # the liquid-bulk caps of the crossings above and of the Gulf port connectors (Q67 block) recomputed from the same
+  # runs on the network with CAS (results/q73_cas/gulf_exits_Gulf19.csv; scripts/q73_config_caps.py).
+  border_road_CAS_IRN_1: {container: 2280.5, crude: 16023.9, dry_bulk: 2800.4, liquid_bulk: 392.2, lng: 2142.4}
   # Hormuz decision Q39 (20 Nov 2026): crude reaches port_fujairah only by the Habshan-Fujairah pipeline and its
   # pipelines-maritime connector. The capacity pilot (A11) found about 2 Mt/week of crude trucked to Fujairah inside
   # the UAE. Both road connectors at the Fujairah pipeline end are barred (roads-maritime to the port, and the
@@ -444,23 +449,23 @@ transport_capacity_overrides:
   # into Saudi Arabia and the Empty Quarter road into Oman (entries at the top of this block) keep their undisturbed
   # flow. Neither binds in the undisturbed runs. The four offshore-supply links named in step 13 (khafji, ras_laffan_2,
   # assaluyeh_2, _3: two-node lanes to offshore fields, no way out of the Gulf) take no capacity.
-  connector_roads_maritime_al_maqal: {liquid_bulk: 12738.2}
-  connector_roads_maritime_assaluyeh: {liquid_bulk: 1425.5}
+  connector_roads_maritime_al_maqal: {liquid_bulk: 12613.9}
+  connector_roads_maritime_assaluyeh: {liquid_bulk: 121.6}
   connector_roads_maritime_bandar_abbas: {liquid_bulk: 0}
   connector_roads_maritime_bandar_lengeh: {liquid_bulk: 0}
-  connector_roads_maritime_bushehr: {liquid_bulk: 2152.1}
-  connector_roads_maritime_dammam: {liquid_bulk: 39755.7}
-  connector_roads_maritime_hamad: {liquid_bulk: 12125.9}
-  connector_roads_maritime_imam_khomeini: {liquid_bulk: 58872.4}
-  connector_roads_maritime_jebel_ali: {liquid_bulk: 27373.4}
-  connector_roads_maritime_khalifa: {liquid_bulk: 3967}
-  connector_roads_maritime_khalifa_bin_salman: {liquid_bulk: 6212.9}
+  connector_roads_maritime_bushehr: {liquid_bulk: 29.7}
+  connector_roads_maritime_dammam: {liquid_bulk: 40681.4}
+  connector_roads_maritime_hamad: {liquid_bulk: 12132.2}
+  connector_roads_maritime_imam_khomeini: {liquid_bulk: 40522.3}
+  connector_roads_maritime_jebel_ali: {liquid_bulk: 27103.2}
+  connector_roads_maritime_khalifa: {liquid_bulk: 4051.3}
+  connector_roads_maritime_khalifa_bin_salman: {liquid_bulk: 6017.9}
   connector_roads_maritime_khor_al_zubair: {liquid_bulk: 0}
-  connector_roads_maritime_ras_laffan: {liquid_bulk: 510.6}
-  connector_roads_maritime_ras_tanura: {liquid_bulk: 1159.9}
-  connector_roads_maritime_shuwaikh: {liquid_bulk: 21592.7}
+  connector_roads_maritime_ras_laffan: {liquid_bulk: 455.5}
+  connector_roads_maritime_ras_tanura: {liquid_bulk: 1109.3}
+  connector_roads_maritime_shuwaikh: {liquid_bulk: 21564.6}
   connector_roads_maritime_umm_qasr: {liquid_bulk: 0}
-  connector_roads_maritime_upper_zakum: {liquid_bulk: 896.9}
+  connector_roads_maritime_upper_zakum: {liquid_bulk: 699.8}
   # ---- Gateway capacities (Hormuz node A4a, decision Q27, 18 Nov 2026), surge 1.0 ----
   # Tonnes per DAY (x7 per weekly step). Source: disrupt-sc-studies/hormuz/calibration/
   # capacity_table.csv and capacity_overrides_draft.yaml (every row has its V-id in
