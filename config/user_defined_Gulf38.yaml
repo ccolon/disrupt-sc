@@ -443,7 +443,11 @@ transport_capacity_overrides:
   connector_roads_maritime_duqm: {lng: 0}
   connector_roads_maritime_mina_al_fahal: {lng: 0}
   connector_pipelines_maritime_mina_al_fahal: {lng: 0}
-  connector_roads_maritime_yanbu: {lng: 0}
+  # Hormuz decision Q86 (9 Dec 2026, "Yes, fix both"): crude loads at Yanbu only from the East-West pipeline, as at
+  # Fujairah (Q39). With own_region_modes keeping foreign crude off Saudi pipelines, the local test (persists, seed 0)
+  # sent the crude of Kuwait, Iran, the UAE, Qatar and Bahrain cut at the Strait by sea to Dammam and by road to
+  # Yanbu (0.85 Mt/week, weeks 5-12); no crude uses this connector at t=0.
+  connector_roads_maritime_yanbu: {crude: 0, lng: 0}   # lng: Q49, crude: Q86
   connector_pipelines_maritime_yanbu: {lng: 0}
   # Hormuz decision Q67 (25 Nov 2026, the user: "Close it properly"; disrupt-sc KI-94): with Fujairah (Q63) and the
   # UAE's land crossings (Q65) barred, the same 0.9 Mt a week of refined products still left the Gulf: by sea to
