@@ -164,6 +164,13 @@ price_increase_threshold: 5
 nb_suppliers_per_input: 1
 weight_localization_firm: 1
 weight_localization_household: 4
+# Q85 (the user, 9 Dec 2026, "Yes, fix both"; KI-105, KI-107): crude buyers connect to every field of an origin,
+# shares by field size. With one supplier per input and the distances rescaled within each draw, 88 % of the UAE's
+# crude buyers drew an offshore Zakum field: the onshore fields that feed the Habshan-Fujairah pipeline sold 12 % of
+# the UAE's crude for 42 % of the field capacity, and the pipeline started at 0.04-0.33 mb/d across seeds (test t2,
+# disrupt-sc-studies/hormuz/results/q79: 0.80 at the start).
+sector_supplier_draw:
+  Oil: {nb_suppliers: all, weight_localization: 0}
 utilization_rate: 0.8
 rationing_mode: "equal"
 propagate_input_price_change: False
@@ -281,6 +288,12 @@ inventory_duration_targets_by_region:
 cargo_mode_eligibility:
   airways: [container]
   pipelines: [crude]
+# Q86 (the user, 9 Dec 2026, "Yes, fix both"; KI-106): crude may use only the pipelines of its supplier's or its
+# buyer's country (the 'region' of the pipelines layer, disrupt-sc-data EDITS.md step 15; Kirkuk-Ceyhan = IRQ).
+# Without it, crude cut at the Strait landed at Ras Tanura and took the East-West pipeline to Yanbu (about 1.0 of
+# Yanbu's 5.0 mb/d in the closure, Kuwait, Iraq, the UAE, Iran, Qatar, Bahrain), displacing Saudi crude.
+own_region_modes:
+  crude: [pipelines]
 
 # -- Capacities --
 # Since node A4a (18 Nov 2026) the gateways carry the capacities of decision
