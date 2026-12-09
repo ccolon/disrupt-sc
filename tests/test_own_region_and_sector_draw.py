@@ -105,6 +105,24 @@ def test_batched_search_respects_the_rule():
     assert out[1].transport_nodes == [6, 3, 4, 5]
 
 
+def test_connectors_of_the_ruled_mode_follow_the_rule():
+    # a road from Ras Tanura (3) to a road node 7 at Yanbu, and the terminal's road-pipeline connector 7-4: Kuwaiti
+    # crude must not reach Yanbu's pipeline head (4) by road and then the sea through it
+    tn = _network(rule=False)
+    tn.add_node(7, id=7, long=4.0, lat=1.0, shipments={}, disruption_duration=0, type="road")
+    tn.add_edge(3, 7, id=20, type="roads", km=100.0, name="road", region="SAU", shipments={}, disruption_duration=0,
+                closed=False, **{f"cost_per_ton_{CT}": 2.0})
+    tn.add_edge(7, 4, id=21, type="multimodal", multimodes="roads-pipelines", km=1.0, name="conn", shipments={},
+                disruption_duration=0, closed=False, **{f"cost_per_ton_{CT}": 0.5})
+    tn.set_own_region_modes({CT: ["pipelines"]})
+    assert tn.own_region_barred(CT, frozenset({"KWT", "CHN"})) == frozenset({(3, 4), (3, 6), (4, 7)})
+    kwt, sau = _link(1, ("KWT", "CHN")), _link(6, ("SAU", "CHN"))
+    avail = _close_sea(tn)
+    assert discover_route(1, kwt, tn, avail, False) is None
+    # Saudi crude may use both (here the road and the connector are the cheaper way to the pipeline head)
+    assert discover_route(6, sau, tn, avail, False).transport_nodes == [6, 3, 7, 4, 5]
+
+
 def test_rule_validation():
     tn = _network(rule=False)
     with pytest.raises(ValueError, match="unknown cargo type"):

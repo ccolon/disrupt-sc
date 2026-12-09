@@ -401,9 +401,15 @@ class TransportNetwork(nx.Graph):
         country's pipelines; the edges are undirected, KI-85, so no edge can be barred instead).
         Raises on an unknown cargo type or mode, and on an edge of a listed mode without a region.
         The rule depends on the pair of regions only, so a route cached for a pair of nodes holds
-        in both directions."""
+        in both directions.
+
+        The connectors of a listed mode (multimodal edges whose ``multimodes`` names it) belong to
+        it and take the regions of the listed-mode edges at their ends: without them, crude landed
+        at Dammam went by road to Yanbu and in through the pipeline terminal's road-pipeline and
+        pipeline-sea connectors, without touching a pipeline edge (Hormuz Q86 test, 9 Dec 2026)."""
         rules = rules or {}
         out = {}
+        ruled_edges = {}
         if rules:
             known_cargo = set(self.cargo_types or [])
             modes_present = {d.get("type") for _, _, d in self.edges(data=True)}
@@ -421,11 +427,42 @@ class TransportNetwork(nx.Graph):
                                      f"{sorted(modes)} have no 'region' (ids {missing[:10]})")
                 out[str(cargo)] = frozenset(modes)
             for cargo, modes in sorted(out.items()):
+                ruled_edges[cargo] = self._own_region_edges_of(modes)
                 regions = sorted({_region_of(d) for _, _, d in self.edges(data=True) if d.get("type") in modes})
-                logging.info(f"own_region_modes: {cargo} may use {sorted(modes)} only in its supplier's or "
-                             f"buyer's region (edge regions: {regions})")
+                n_conn = sum(1 for (u, v) in ruled_edges[cargo] if self[u][v].get("type") not in modes)
+                logging.info(f"own_region_modes: {cargo} may use {sorted(modes)} and their {n_conn} connectors only "
+                             f"in its supplier's or buyer's region (edge regions: {regions})")
         self.own_region_modes = out
+        self._own_region_edges = ruled_edges
         self._own_region_cache = {}
+
+    def _own_region_edges_of(self, modes) -> dict:
+        """{edge key: frozenset of regions} of the edges of *modes* and of their connectors (multimodal
+        edges whose ``multimodes`` names one of *modes*: the regions of the *modes* edges at their ends;
+        a connector with none there is left out, with a warning)."""
+        at_node: dict = {}
+        out = {}
+        for u, v, d in self.edges(data=True):
+            if d.get("type") in modes:
+                r = _region_of(d)
+                out[(min(u, v), max(u, v))] = frozenset({r})
+                at_node.setdefault(u, set()).add(r)
+                at_node.setdefault(v, set()).add(r)
+        orphans = []
+        for u, v, d in self.edges(data=True):
+            if d.get("type") != "multimodal" or not isinstance(d.get("multimodes"), str):
+                continue
+            if not set(d["multimodes"].replace("-", " ").split()) & set(modes):
+                continue
+            regs = at_node.get(u, set()) | at_node.get(v, set())
+            if regs:
+                out[(min(u, v), max(u, v))] = frozenset(regs)
+            else:
+                orphans.append(d.get("id"))
+        if orphans:
+            logging.warning(f"own_region_modes: {len(orphans)} connector(s) of {sorted(modes)} touch no edge of "
+                            f"those modes and stay open (ids {orphans[:10]})")
+        return out
 
     def own_region_barred(self, cargo_type: str, regions) -> frozenset:
         """Edge keys ``(min(u, v), max(u, v))`` that *cargo_type* may not use for a link between
@@ -438,9 +475,10 @@ class TransportNetwork(nx.Graph):
         key = (cargo_type, frozenset(regions))
         out = cache.get(key)
         if out is None:
-            modes = rules[cargo_type]
-            out = frozenset((min(u, v), max(u, v)) for u, v, d in self.edges(data=True)
-                            if d.get("type") in modes and _region_of(d) not in key[1])
+            edges = getattr(self, "_own_region_edges", {}).get(cargo_type)
+            if edges is None:   # a network pickled before the connectors were ruled
+                edges = self._own_region_edges_of(rules[cargo_type])
+            out = frozenset(k for k, regs in edges.items() if not regs & key[1])
             cache[key] = out
         return out
 
