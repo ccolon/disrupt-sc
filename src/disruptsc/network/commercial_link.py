@@ -94,6 +94,9 @@ class CommercialLink:
     # load_pipelined_flows), re-applied on every cache load, not persisted.
     pipelined_share: float = 0.0
     pipelined_delivery: float = 0.0     # the part delivered by pipeline this step
+    # The supplier's and the buyer's regions, set when the link is routed: the
+    # own_region_modes rule keeps the link off other regions' edges of those modes.
+    route_regions: frozenset | None = None
 
     # ------------------------------------------------------------------
 

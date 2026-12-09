@@ -58,6 +58,11 @@ class TransportParams:
     # from sector_to_cargo_type as before.
     use_cargo_types: bool = True
     monetary_units: str = "mUSD"
+    # {cargo type: [modes]} - the cargo may use an edge of a listed mode only when
+    # the edge's 'region' is its supplier's or its buyer's region (Hormuz Q86,
+    # KI-106, 9 Dec 2026: crude landed at Ras Tanura took Saudi Arabia's East-West
+    # pipeline to Yanbu). {} = no rule.
+    own_region_modes: dict = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -139,6 +144,12 @@ class AgentParams:
     # so national MRIO totals per partner stay exact. 0 = off (national
     # coefficients for every buyer, the legacy behavior).
     weight_localization_import: float = 0.0
+    # {sector: {"nb_suppliers": "all" | number, "weight_localization": w}} - a
+    # buyer's draw of suppliers of that sector, in place of nb_suppliers_per_input
+    # and the buyer's weight_localization (Hormuz Q85, KI-105/KI-107, 9 Dec 2026:
+    # crude buyers connect to every field of an origin, shares by field size).
+    # {} = the global draw for every sector.
+    sector_supplier_draw: dict = field(default_factory=dict)
     # One import link per (buyer, country, product) via per-sector country
     # seller sub-agents - same granularity as exports - instead of one
     # aggregated link per (buyer, country) with dominant-type cargo and the

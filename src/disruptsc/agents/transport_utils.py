@@ -69,6 +69,11 @@ def discover_route(od_point: int,
     """
     weight = "cost_per_ton"
     suffix = f":{exclusion_tag}" if exclusion_tag else ""
+    # own_region_modes (Hormuz Q86): the other regions' edges of the ruled modes are left out too. The
+    # set depends on the link's pair of regions only, so the cache libraries need no tag for it.
+    barred = transport_network.own_region_barred(link.cargo_type, getattr(link, "route_regions", None))
+    if barred:
+        excluded_edges = frozenset(excluded_edges or ()) | barred
     baseline = getattr(link, "route", None)
     free = _discover(od_point, link, transport_network, available_transport_network, weight,
                      use_route_cache, "alternative" + suffix, excluded_edges=excluded_edges)
@@ -150,9 +155,10 @@ def discover_routes_batched(requests: list, transport_network: TransportNetwork,
         return None
 
     def _want(i, kind, od_point, link, modes, weights):
-        key = (link.cargo_type, modes, tuple(sorted(weights.items())) if weights else None)
+        barred = transport_network.own_region_barred(link.cargo_type, getattr(link, "route_regions", None))
+        key = (link.cargo_type, modes, tuple(sorted(weights.items())) if weights else None, barred)
         g = groups.setdefault(key, {"cargo": link.cargo_type, "modes": modes, "weights": weights or {},
-                                    "sources": {}, "items": []})
+                                    "barred": barred, "sources": {}, "items": []})
         g["sources"].setdefault(od_point, set()).add(link.destination_node)
         g["items"].append((i, kind, od_point, link))
 
@@ -177,12 +183,14 @@ def discover_routes_batched(requests: list, transport_network: TransportNetwork,
         label = f"cost_per_ton_{g['cargo']}"
         modes, weights = g["modes"], g["weights"]
 
-        def weight_fn(u, v, d, _label=label, _modes=modes, _w=weights, _x=excluded):
+        def weight_fn(u, v, d, _label=label, _modes=modes, _w=weights, _x=excluded, _b=g["barred"]):
             if _label not in d:
                 return None
             if _modes is not None and d.get("type") not in _modes:
                 return None
             if _x is not None and ((u, v) in _x or (v, u) in _x):
+                return None
+            if _b and (min(u, v), max(u, v)) in _b:
                 return None
             return d[_label] * _w.get(d.get("type"), 1.0)
 

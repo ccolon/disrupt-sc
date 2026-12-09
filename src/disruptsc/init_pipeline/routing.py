@@ -105,6 +105,8 @@ def _collect_link_specs(sc_network, tp: TransportParams) -> list[dict]:
             monetary_factor = getattr(supplier, "monetary_unit_factor", 1.0)
             tons = link.order * monetary_factor / usd_per_ton if usd_per_ton > 0 else 0.0
 
+        link.route_regions = frozenset(r for r in (getattr(supplier, "region", None),
+                                                   getattr(client, "region", None)) if r)
         specs.append({
             "link": link,
             "origin": supplier.od_point,
@@ -135,23 +137,34 @@ def _precompute_and_assign(link_specs: list[dict],
     # path to EVERY reachable node (6.8k on the EU scope), and keeping them all
     # for ~1.2k sources per cargo type (~8M path lists) exhausted memory on a
     # 32 GB machine; the links need ~200k (cargo, source, dest) keys in total.
+    # Links under an own_region_modes rule (Hormuz Q86) are searched per set of barred edges
+    # (the other regions' edges of the ruled modes); every other link has the empty set.
     needed_dests: dict[tuple, set] = {}
     for s in link_specs:
-        needed_dests.setdefault((s["cargo_type"], s["origin"]), set()).add(s["destination"])
+        s["barred"] = transport_network.own_region_barred(s["cargo_type"], s["link"].route_regions)
+        needed_dests.setdefault((s["cargo_type"], s["barred"], s["origin"]), set()).add(s["destination"])
 
-    path_lookup = {}  # (cargo_type, source, dest) -> node_list
+    path_lookup = {}  # (cargo_type, barred edges, source, dest) -> node_list
     for cargo_type in cargo_types:
         weight = f"cost_per_ton_{cargo_type}"
         # Subgraph with only edges that carry this cargo type
         subgraph = _cargo_subgraph(transport_network, weight)
-        dest_by_source = {src: dests for (ct, src), dests in needed_dests.items()
-                          if ct == cargo_type}
+        barred_sets = sorted({b for (ct, b, _) in needed_dests if ct == cargo_type}, key=lambda b: sorted(b))
+        for barred in barred_sets:
+            dest_by_source = {src: dests for (ct, b, src), dests in needed_dests.items()
+                              if ct == cargo_type and b == barred}
+            weight_fn = None
+            if barred:
+                def weight_fn(u, v, d, _w=weight, _b=barred):
+                    return None if (min(u, v), max(u, v)) in _b else d[_w]
 
-        logging.info(f"Pre-computing routes: cargo={cargo_type}, "
-                     f"{len(dest_by_source)} sources, {subgraph.number_of_edges()} edges")
+            logging.info(f"Pre-computing routes: cargo={cargo_type}, "
+                         f"{len(dest_by_source)} sources, {subgraph.number_of_edges()} edges"
+                         + (f", {len(barred)} edges barred by own_region_modes" if barred else ""))
 
-        for (source, dest), path in shortest_paths_for(subgraph, weight, dest_by_source).items():
-            path_lookup[(cargo_type, source, dest)] = path
+            for (source, dest), path in shortest_paths_for(subgraph, weight, dest_by_source,
+                                                           weight_fn=weight_fn).items():
+                path_lookup[(cargo_type, barred, source, dest)] = path
 
     # Assign routes to links (one route per link)
     _assign_routes_from_lookup(link_specs, path_lookup, transport_network)
@@ -343,7 +356,7 @@ def _assign_routes_from_lookup(link_specs: list[dict], path_lookup: dict,
     assigned = 0
     unreachable = []
     for spec in link_specs:
-        key = (spec["cargo_type"], spec["origin"], spec["destination"])
+        key = (spec["cargo_type"], spec.get("barred", frozenset()), spec["origin"], spec["destination"])
         path = path_lookup.get(key)
         link = spec["link"]
 

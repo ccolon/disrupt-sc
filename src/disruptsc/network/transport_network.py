@@ -394,6 +394,56 @@ class TransportNetwork(nx.Graph):
     # Routing
     # ------------------------------------------------------------------
 
+    def set_own_region_modes(self, rules: dict | None):
+        """Apply ``own_region_modes`` ({cargo type: [modes]}): a cargo listed may use an edge of a
+        listed mode only when the edge's ``region`` is its supplier's or its buyer's region
+        (Hormuz Q86, KI-106, 9 Dec 2026: crude must not land from a ship and enter another
+        country's pipelines; the edges are undirected, KI-85, so no edge can be barred instead).
+        Raises on an unknown cargo type or mode, and on an edge of a listed mode without a region.
+        The rule depends on the pair of regions only, so a route cached for a pair of nodes holds
+        in both directions."""
+        rules = rules or {}
+        out = {}
+        if rules:
+            known_cargo = set(self.cargo_types or [])
+            modes_present = {d.get("type") for _, _, d in self.edges(data=True)}
+            for cargo, modes in rules.items():
+                if known_cargo and cargo not in known_cargo:
+                    raise ValueError(f"own_region_modes: unknown cargo type {cargo!r} "
+                                     f"(network cargo types: {sorted(known_cargo)})")
+                unknown = sorted(set(modes) - modes_present)
+                if unknown:
+                    raise ValueError(f"own_region_modes['{cargo}']: no edge of mode(s) {unknown} in the network")
+                missing = [d.get("id") for _, _, d in self.edges(data=True)
+                           if d.get("type") in modes and not _region_of(d)]
+                if missing:
+                    raise ValueError(f"own_region_modes['{cargo}']: {len(missing)} edge(s) of mode(s) "
+                                     f"{sorted(modes)} have no 'region' (ids {missing[:10]})")
+                out[str(cargo)] = frozenset(modes)
+            for cargo, modes in sorted(out.items()):
+                regions = sorted({_region_of(d) for _, _, d in self.edges(data=True) if d.get("type") in modes})
+                logging.info(f"own_region_modes: {cargo} may use {sorted(modes)} only in its supplier's or "
+                             f"buyer's region (edge regions: {regions})")
+        self.own_region_modes = out
+        self._own_region_cache = {}
+
+    def own_region_barred(self, cargo_type: str, regions) -> frozenset:
+        """Edge keys ``(min(u, v), max(u, v))`` that *cargo_type* may not use for a link between
+        *regions* (the supplier's and the buyer's) under ``own_region_modes``; empty without a
+        rule for the cargo or without regions."""
+        rules = getattr(self, "own_region_modes", None)
+        if not rules or cargo_type not in rules or not regions:
+            return frozenset()
+        cache = self.__dict__.setdefault("_own_region_cache", {})
+        key = (cargo_type, frozenset(regions))
+        out = cache.get(key)
+        if out is None:
+            modes = rules[cargo_type]
+            out = frozenset((min(u, v), max(u, v)) for u, v, d in self.edges(data=True)
+                            if d.get("type") in modes and _region_of(d) not in key[1])
+            cache[key] = out
+        return out
+
     def provide_shortest_route(self, origin: int, destination: int,
                                cargo_type: str, route_weight: str,
                                allowed_modes=None, mode_weights: dict | None = None,
@@ -1007,3 +1057,12 @@ def _get_cargo_capacity(edge_attr: dict, cargo_type: str) -> float | None:
         return float(ct_cap)
     shared = edge_attr.get("capacity")
     return float(shared) if shared is not None else None
+
+
+def _region_of(edge: dict) -> str | None:
+    """The edge's region as a string, None when absent or blank (NaN from a GeoPackage)."""
+    r = edge.get("region")
+    if r is None or (isinstance(r, float) and r != r):
+        return None
+    r = str(r).strip()
+    return r or None

@@ -244,6 +244,54 @@ def _parse_cargo_mode_eligibility(raw) -> dict:
     return out
 
 
+def _parse_own_region_modes(raw) -> dict:
+    """``own_region_modes`` as {cargo type: [modes]} (shape check only; cargo types, modes and the
+    edges' regions are validated when the network is built)."""
+    if raw is None:
+        return {}
+    if not isinstance(raw, dict):
+        raise ValueError(f"own_region_modes must be a mapping cargo type -> [modes] (got {raw!r})")
+    out = {}
+    for cargo, modes in raw.items():
+        if isinstance(modes, str):
+            modes = [modes]
+        if not isinstance(modes, (list, tuple)) or not modes:
+            raise ValueError(f"own_region_modes['{cargo}'] must be a non-empty list of modes (got {modes!r})")
+        out[str(cargo)] = sorted(str(m) for m in modes)
+    return out
+
+
+def _parse_sector_supplier_draw(raw) -> dict:
+    """``sector_supplier_draw`` as {sector: {"nb_suppliers": "all" | number >= 1,
+    "weight_localization": number >= 0}}; either key may be left out (the global value)."""
+    if raw is None:
+        return {}
+    if not isinstance(raw, dict):
+        raise ValueError(f"sector_supplier_draw must be a mapping sector -> rule (got {raw!r})")
+    out = {}
+    for sector, rule in raw.items():
+        if not isinstance(rule, dict) or not rule:
+            raise ValueError(f"sector_supplier_draw['{sector}'] must be a mapping (got {rule!r})")
+        unknown = set(rule) - {"nb_suppliers", "weight_localization"}
+        if unknown:
+            raise ValueError(f"sector_supplier_draw['{sector}']: unknown key(s) {sorted(unknown)}")
+        r = {}
+        if "nb_suppliers" in rule:
+            nb = rule["nb_suppliers"]
+            if nb != "all" and (isinstance(nb, bool) or not isinstance(nb, (int, float)) or nb < 1):
+                raise ValueError(f"sector_supplier_draw['{sector}'].nb_suppliers must be 'all' or a number >= 1 "
+                                 f"(got {nb!r})")
+            r["nb_suppliers"] = nb
+        if "weight_localization" in rule:
+            w = rule["weight_localization"]
+            if isinstance(w, bool) or not isinstance(w, (int, float)) or w < 0:
+                raise ValueError(f"sector_supplier_draw['{sector}'].weight_localization must be a number >= 0 "
+                                 f"(got {w!r})")
+            r["weight_localization"] = float(w)
+        out[str(sector)] = r
+    return out
+
+
 def _parse_inventory_targets_by_region(raw) -> dict:
     """``inventory_duration_targets_by_region`` as {region: {input id | sector | type: days}}.
 
@@ -456,6 +504,7 @@ def build_params(config: dict) -> tuple[TransportParams, SimParams, AgentParams,
         agent_attachment=_parse_attachment(config.get("agent_attachment", "any"), "agent_attachment"),
         use_cargo_types=bool(config.get("use_cargo_types", True)),
         monetary_units=config.get("monetary_units_in_model", "mUSD"),
+        own_region_modes=_parse_own_region_modes(config.get("own_region_modes")),
     )
 
     sim_params = SimParams(
@@ -490,6 +539,7 @@ def build_params(config: dict) -> tuple[TransportParams, SimParams, AgentParams,
         weight_localization_firm=config.get("weight_localization_firm", 1.0),
         weight_localization_household=config.get("weight_localization_household", 4.0),
         weight_localization_import=config.get("weight_localization_import", 0.0),
+        sector_supplier_draw=_parse_sector_supplier_draw(config.get("sector_supplier_draw")),
         per_sector_import_links=config.get("per_sector_import_links", False),
         utilization_rate=config.get("utilization_rate", 0.8),
         utilization_rate_by_region_sector=_parse_utilization_overrides(

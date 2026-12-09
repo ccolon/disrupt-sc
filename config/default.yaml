@@ -130,6 +130,11 @@ cargo_mode_eligibility:
   airways: [container]        # air freight is containerized: no bulk by air
   pipelines: [liquid_bulk]    # only liquid bulk in pipes
 
+# Optional {cargo type: [modes]}: the cargo may use an edge of a listed mode only when the edge's 'region' is
+# its supplier's or its buyer's region (every edge of those modes needs a region). Off by default.
+# Example (Hormuz Q86): own_region_modes: {crude: [pipelines]}
+own_region_modes: {}
+
 # Transport capacities, by edge NAME (the 'name' column of the GeoPackage layers),
 # in tons per DAY (converted to tons per step). The ONLY capacities of the model:
 # every other edge is unconstrained. Enforced by the within-step capacity gate when
@@ -373,6 +378,11 @@ weight_localization_firm: 1
 # The chance of choosing a firm as a supplier for an input, depends on its distance
 # It is 1 / (distance)^w where w is the weight_localization parameter
 weight_localization_household: 4
+
+# Optional per-sector supplier draw, in place of nb_suppliers_per_input and the buyers' weight_localization:
+# {sector: {nb_suppliers: all | n, weight_localization: w}}. Off by default.
+# Example (Hormuz Q85): sector_supplier_draw: {Oil: {nb_suppliers: all, weight_localization: 0}}
+sector_supplier_draw: {}
 
 
 # The type of simulation to run

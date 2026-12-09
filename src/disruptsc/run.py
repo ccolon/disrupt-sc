@@ -303,9 +303,13 @@ def execute(config: dict, *, cache: str | None = None,
             capacity_overrides=config.get("transport_capacity_overrides"),
             cargo_mode_eligibility=tp.cargo_mode_eligibility,
             use_cargo_types=tp.use_cargo_types,
+            own_region_modes=tp.own_region_modes,
         )
         cache_transport_network(transport_network, transport_edges, transport_nodes,
                                 scope=scope, stage_fp=stage_fps["transport_network"])
+    # own_region_modes acts on the routes only (a key of the routes stage, not of the network's):
+    # re-applied to every network, built or loaded, so that a cached network never carries another run's rule
+    transport_network.set_own_region_modes(tp.own_region_modes if tp.use_cargo_types else None)
 
     # ------------------------------------------------------------------
     # Stage 2: Agents
@@ -421,6 +425,7 @@ def execute(config: dict, *, cache: str | None = None,
             effective_cargo_mapping, transport_network,
             weight_localization_import=ap.weight_localization_import,
             per_sector_import_links=ap.per_sector_import_links,
+            sector_supplier_draw=ap.sector_supplier_draw,
         )
         cache_sc_network(sc_network, firms, households, countries,
                          scope=scope, stage_fp=stage_fps["sc_network"])
@@ -453,6 +458,7 @@ def execute(config: dict, *, cache: str | None = None,
         logging.info("Loading logistic routes from cache")
         sc_network, transport_network, cl_table, firms, households, countries = load_cached_logistic_routes(
             scope=scope, stage_fp=stage_fps["logistic_routes"])
+        transport_network.set_own_region_modes(tp.own_region_modes if tp.use_cargo_types else None)
         _configure_households(households)
         _configure_firms(firms)
         report_inventory_to_gdp(firms, households, sp.time_resolution)

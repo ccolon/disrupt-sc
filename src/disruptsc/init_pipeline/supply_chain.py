@@ -31,8 +31,12 @@ def build_supply_chain_network(
     transport_network=None,
     weight_localization_import: float = 0.0,
     per_sector_import_links: bool = False,
+    sector_supplier_draw: dict | None = None,
 ) -> ScNetwork:
-    """Build full supply-chain graph.  Returns populated ScNetwork."""
+    """Build full supply-chain graph.  Returns populated ScNetwork.
+
+    *sector_supplier_draw* ({sector: {"nb_suppliers": "all" | n, "weight_localization": w}})
+    replaces the global draw for the suppliers of those sectors (Hormuz Q85)."""
     sc = ScNetwork()
     # Country products are recognized by their region prefix (works for both
     # the legacy "BLOC_imports" product and sector-resolved "BLOC_SECTOR").
@@ -52,6 +56,7 @@ def build_supply_chain_network(
     # once, so supplier selection can vectorize the distance computation
     # instead of looping in Python over every candidate for every buyer.
     rs_cache, node_lon, node_lat = _build_rs_cache(firms, rs_to_firms, transport_network)
+    _attach_sector_draw_rules(rs_cache, sector_supplier_draw)
     use_tn = transport_network is not None
 
     # 0b. Aggregate per-product import inputs into one entry per partner for
@@ -503,6 +508,9 @@ def _identify_suppliers(buyer, region_sector, rs_cache,
     pids = entry["pids"]
     importances = entry["importance"]
     cand_lon, cand_lat, cand_od = entry["lon"], entry["lat"], entry["od"]
+    draw_rule = entry.get("draw")   # sector_supplier_draw (Hormuz Q85)
+    if draw_rule is not None and "weight_localization" in draw_rule:
+        weight_loc = draw_rule["weight_localization"]
 
     # Remove self (a firm buying from its own region_sector). Households have
     # no region_sector attribute, so this is a no-op for them.
@@ -523,7 +531,11 @@ def _identify_suppliers(buyer, region_sector, rs_cache,
     weighted = importances / (dists ** weight_loc)
 
     # Draw nb suppliers
-    nb = _draw_nb_suppliers(nb_suppliers_per_input, n)
+    nb_rule = draw_rule.get("nb_suppliers") if draw_rule is not None else None
+    if nb_rule == "all":
+        nb = n
+    else:
+        nb = _draw_nb_suppliers(nb_rule if nb_rule is not None else nb_suppliers_per_input, n)
     probs = weighted / weighted.sum()
     chosen_idx = np.random.choice(n, size=nb, p=probs, replace=False)
     chosen_ids = [pids[i] for i in chosen_idx]
@@ -576,6 +588,26 @@ def _build_rs_cache(firms, rs_to_firms, transport_network):
             "lon": lon, "lat": lat, "od": od,
         }
     return rs_cache, node_lon, node_lat
+
+
+def _attach_sector_draw_rules(rs_cache: dict, rules: dict | None):
+    """Attach the ``sector_supplier_draw`` rule of each region_sector's sector to its cache entry
+    (read by _identify_suppliers). Hormuz Q85, KI-105/KI-107 (9 Dec 2026): with one supplier per
+    input and the distances rescaled within each draw, 88 % of the UAE's crude buyers drew an
+    offshore field; crude buyers now connect to every field of an origin, shares by field size."""
+    if not rules:
+        return
+    counts: dict = {}
+    for rs, entry in rs_cache.items():
+        sector = rs.split("_", 1)[1] if "_" in rs else rs
+        rule = rules.get(sector)
+        if rule:
+            entry["draw"] = dict(rule)
+            counts[sector] = counts.get(sector, 0) + 1
+    for sector, rule in sorted(rules.items()):
+        logging.info(f"sector_supplier_draw: {sector} {rule} on {counts.get(sector, 0)} region_sector(s)")
+        if not counts.get(sector):
+            logging.warning(f"sector_supplier_draw: no firm of sector {sector!r}; the rule does nothing")
 
 
 def _distances_from_buyer(buyer, cand_lon, cand_lat, cand_od,

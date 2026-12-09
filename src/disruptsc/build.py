@@ -55,6 +55,7 @@ def build_common(config: dict, tp, sp, ap, lp, *, input_criticality=None) -> dic
         capacity_overrides=config.get("transport_capacity_overrides"),
         cargo_mode_eligibility=tp.cargo_mode_eligibility,
         use_cargo_types=tp.use_cargo_types,
+        own_region_modes=tp.own_region_modes,
     )
     mrio = load_mrio(fp.get("mrio"), ap.monetary_units_in_data)
     sector_table = load_sector_table(fp.get("sector_table"))
@@ -123,7 +124,8 @@ def build_agents(common: dict, ap, sp, tp, seed=None):
     sc_network = build_supply_chain_network(
         firms, households, countries, common["mrio"], common["sector_table"],
         ap.nb_suppliers_per_input, ap.weight_localization_firm,
-        ap.weight_localization_household, common["cargo_map"], common["tn"])
+        ap.weight_localization_household, common["cargo_map"], common["tn"],
+        sector_supplier_draw=ap.sector_supplier_draw)
     set_initial_conditions(sc_network, firms, households, countries, tp, sp)
     return sc_network, firms, households, countries
 

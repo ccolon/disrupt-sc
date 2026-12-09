@@ -224,6 +224,12 @@ def build_stage_fingerprint(config: dict, stage: str) -> dict:
     # so that the caches of every other run keep their hash
     if idx >= _STAGE_ORDER.index("agents") and (config.get("input_pooling") or {}).get("origins") == "region":
         sub_cfg["input_pooling.origins"] = "region"
+    # sector_supplier_draw changes the supplier draw, own_region_modes the routes (Hormuz Q85, Q86, 9 Dec
+    # 2026): keys of those stages on, and only when set, so that the caches of every other run keep their hash
+    if idx >= _STAGE_ORDER.index("sc_network") and config.get("sector_supplier_draw"):
+        sub_cfg["sector_supplier_draw"] = config.get("sector_supplier_draw")
+    if idx >= _STAGE_ORDER.index("logistic_routes") and config.get("own_region_modes"):
+        sub_cfg["own_region_modes"] = config.get("own_region_modes")
     payload = {
         "stage": stage,
         "build_version": _STAGE_BUILD_VERSION.get(stage, 1),

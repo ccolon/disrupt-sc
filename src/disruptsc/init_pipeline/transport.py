@@ -17,7 +17,8 @@ def build_transport_network(transport_modes: list, filepaths: dict,
                             logistics_params: dict, time_resolution: str,
                             capacity_overrides: dict = None,
                             cargo_mode_eligibility: dict = None,
-                            use_cargo_types: bool = True) -> tuple[TransportNetwork, gpd.GeoDataFrame, gpd.GeoDataFrame]:
+                            use_cargo_types: bool = True,
+                            own_region_modes: dict = None) -> tuple[TransportNetwork, gpd.GeoDataFrame, gpd.GeoDataFrame]:
     """Build transport network from a GeoPackage file.
 
     Expects *filepaths["transport"]* to point to a ``.gpkg`` file with one
@@ -147,6 +148,9 @@ def build_transport_network(transport_modes: list, filepaths: dict,
     # Set min cost for heuristic
     min_costs = [v for v in logistics_params["basic_cost"].values() if isinstance(v, (int, float))]
     tn.min_cost_per_tonkm = min(min_costs) if min_costs else 0.001
+
+    # Cargo kept to its own regions' edges of some modes (own_region_modes, Hormuz Q86)
+    tn.set_own_region_modes(own_region_modes if use_cargo_types else None)
 
     logging.info(tn.info())
     tn.log_km_per_transport_modes()

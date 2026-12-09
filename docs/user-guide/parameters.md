@@ -147,7 +147,16 @@ capital_to_value_added_ratio: 3     # capital stock = ratio x annual value added
 critical_input_threshold: 0.0  # Partially-Binding Leontief materiality floor (0 = strict)
 sectors_to_include: "all"
 sectors_to_exclude: null
+sector_supplier_draw:          # optional: a sector's own supplier draw, in place of the two globals above
+  Oil: {nb_suppliers: all, weight_localization: 0}   # every firm of the origin, shares by importance
 ```
+
+The supplier draw rescales the buyer's distances to its candidates to [0.1, 1] within each draw, so the
+nearest candidate weighs up to ten times the farthest whatever the gap in kilometres (KI-107). For a sector
+whose firms are a few large sites (oil fields, plants) far from most buyers, `sector_supplier_draw` lets the
+buyers connect to every site with shares by size (`weight_localization: 0`). Hormuz Q85, 9 Dec 2026: with
+one supplier per input, 88 % of the UAE's crude buyers drew an offshore field, and the onshore fields that
+feed the Fujairah pipeline sold 12 % of the crude for 42 % of the capacity.
 
 ## Inventory Parameters
 
@@ -266,6 +275,18 @@ cargo type or a negative value raises, at build time and in `validate-inputs`.
 `cargo_mode_eligibility` is the eligibility part of the former
 `default_transport_capacity` block: a cargo that may not use a mode gets no cost
 label on its edges, so routing never uses them for it.
+
+```yaml
+own_region_modes:                    # optional: a cargo may use the edges of these modes only in its own regions
+  crude: [pipelines]
+```
+
+With `own_region_modes`, a cargo listed may use an edge of a listed mode only when the edge's `region`
+column is the region of the link's supplier or buyer; every edge of those modes must have a region (the
+build raises otherwise). It applies to the initial routes and to every alternative search (closures, cost
+shocks, the capacity gate). The edges are undirected (KI-85), so this is the way to keep a cargo from
+landing from a ship and entering another country's pipeline system (Hormuz Q86, KI-106: Gulf crude cut at
+the Strait landed at Ras Tanura and took Saudi Arabia's East-West pipeline to Yanbu).
 
 With `capacity_constraint: true` the capacities act through the **within-step
 capacity gate** (`run_pipeline/capacity_gate.py`; design and review in
