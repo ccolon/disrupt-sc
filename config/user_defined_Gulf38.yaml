@@ -179,14 +179,34 @@ propagate_input_price_change: False
 #   and Oman above nameplate, USA 94.7 % and Australia 94.4 % used; the idle capacity of Algeria (38 %), Nigeria
 #   (67 %), Egypt and Russia is held by feedgas, security, domestic demand or sanctions, so it is not spare.
 # Every other sector keeps utilization_rate (0.8).
+# Hormuz Q88 (the user, 11 Dec 2026, "Adopt rule + buffer"; test Q87, disrupt-sc-studies/hormuz/results/q87_order_rule):
+# oil and gas outside the seven states behind the Strait get a 5 % buffer, u = 0.95 (output can rise by up to
+# 1/0.95 - 1 = 5.3 %), standing in for the demand response and the slack of real producers that the model lacks (the
+# user, 10 Dec: "a bit of capacity buffer everywhere"; IGU: US LNG 94.7 %, Australian 94.4 % used in 2025). Without
+# it the Q87 test stayed 2.3 bn USD a week under the undisturbed path at week 104 of the reopening (KI-100: at u = 1
+# the stocks drawn during a closure cannot be refilled). The five Gulf OPEC members keep 0.868; Qatar's and
+# Bahrain's oil and the seven states' gas keep 1.0.
 utilization_rate_by_region_sector:
-  Oil: 1.0
-  Gas: 1.0
+  Oil: 0.95
+  Gas: 0.95
   SAU_Oil: 0.868
   ARE_Oil: 0.868
   KWT_Oil: 0.868
   IRQ_Oil: 0.868
   IRN_Oil: 0.868
+  QAT_Oil: 1.0
+  BHR_Oil: 1.0
+  ARE_Gas: 1.0
+  BHR_Gas: 1.0
+  IRN_Gas: 1.0
+  IRQ_Gas: 1.0
+  KWT_Gas: 1.0
+  QAT_Gas: 1.0
+  SAU_Gas: 1.0
+# Hormuz Q88: no order cap (input_constrained_orders, KI-90, the baseline from Q54 to Q87 through the cluster variant
+# 'ico'): with the order rule of disrupt-sc 11 Dec 2026 (a stock above target is drawn down, KI-72) the inputs it held
+# back no longer pile up. Explicit here so that a run without a variant is the baseline.
+input_constrained_orders: False
 explicit_service_firm: True
 # Q30 (the user, 18 Nov 2026): the 2 % materiality floor, composed with the survey matrix
 critical_input_threshold: 0.02
