@@ -113,7 +113,10 @@ class Household:
         self._set_purchase_plan_from_sector_totals(self.sector_consumption)
 
     def plan_purchase(self):
-        """Order enough to cover consumption and optionally restore inventories."""
+        """Order enough to cover consumption and optionally restore inventories.
+
+        Order = max(0, need + (target - stock) / restoration time), as firms: a stock above its
+        target is drawn down (KI-72; Hormuz Q88, 11 Dec 2026, see Firm._decide_purchase_plan)."""
         if not self.use_inventories:
             self.set_equilibrium_purchase_plan()
             return
@@ -123,8 +126,8 @@ class Household:
             eq_need = self.eq_needs.get(sector, need)
             target_inventory = eq_need * max(self.inventory_duration_target.get(sector, 1.0), 0.0)  # honour sub-step durations (see initialize_inventory)
             current_inv = self.inventory.get(sector, 0.0)
-            restoration = max(0.0, target_inventory - current_inv) / max(self.inventory_restoration_time, 1.0)
-            sector_totals[sector] = need + restoration
+            restoration = (target_inventory - current_inv) / max(self.inventory_restoration_time, 1.0)   # < 0: drawn down
+            sector_totals[sector] = max(0.0, need + restoration)
 
         self._set_purchase_plan_from_sector_totals(sector_totals, sector_needs=self.sector_consumption)
 

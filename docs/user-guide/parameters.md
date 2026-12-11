@@ -180,6 +180,11 @@ adaptive_supplier_weight: false  # true -> orders shift toward suppliers that de
 capacity_constrained_orders: false  # true -> capacity-hit firms stop over-ordering inputs
 ```
 
+Each step a firm or household orders `max(0, need + (target - stock) / restoration time)`
+per input: a stock under its target is refilled, a stock above it is drawn down (the agent
+orders less than it uses). Until 11 Dec 2026 the top-up alone was floored at 0, so a surplus
+stayed in stock (KI-72).
+
 ### Region-specific stock depths
 
 Stocks of some inputs differ by country, not by sector alone (strategic oil

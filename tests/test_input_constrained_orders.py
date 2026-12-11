@@ -1,7 +1,7 @@
 """KI-90 (Hormuz Q57, 22 Nov 2026): input_constrained_orders.
 
 A firm held back by a binding input kept ordering its other inputs for its production target; they piled up in
-stock (never drawn down above target, KI-72) and their suppliers produced more than without the shock (world value
+stock (never drawn down above target under the order rule of the time, KI-72) and their suppliers produced more than without the shock (world value
 added rose in the Hormuz hindcast). With the option, the binding input is still ordered for the target, and every
 other input only for the output the firm's inputs allow. Off by default: needs unchanged.
 """

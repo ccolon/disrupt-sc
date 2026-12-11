@@ -648,7 +648,7 @@ class Firm:
         but orders the inputs in ample supply and the non-critical ones only for the output
         its inputs allow (the smallest limit of ``_input_limits``). Without it, an
         input-limited firm keeps buying its other inputs for output it cannot make; they
-        pile up in stock (never drawn down above target, KI-72) and their suppliers —
+        pile up in stock (until 11 Dec 2026 never drawn down above target, KI-72) and their suppliers —
         services above all — produce more than without the shock."""
         planned = self.production_target
         if capacity_constrained:
@@ -699,6 +699,13 @@ class Firm:
         never back to its starting stock, and the economy drifted instead of recovering
         (Hormuz A6: world household consumption 0.905 of the undisturbed run at week 104 and
         still falling, against never below 0.999 with the clamp). At rest nothing changes.
+
+        Order rule: order = max(0, need + (target - stock) / restoration time), the floor on
+        the whole order. A stock above its target lowers the order, so the surplus is drawn
+        down (KI-72). This is the 2025 engine's rule, restored on 11 Dec 2026 (Hormuz Q87/Q88);
+        the v2 rewrite of 24 Mar 2026 floored the top-up alone (need + max(0, target - stock)
+        / time), so a surplus was never drawn down and producers at full capacity piled up the
+        inputs they ordered for order books they could not fill (KI-100).
         """
         self.purchase_plan = {}
         self.purchase_plan_need = {}
@@ -716,8 +723,8 @@ class Firm:
                 need += n
                 current += self.inventory.get(input_id, 0.0)
                 desired += (n * duration) if adaptive_inventories else self.eq_needs.get(input_id, 0.0) * duration
-            restoration = max(0.0, desired - current) / max(self.inventory_restoration_time, 1.0)
-            total = need + restoration
+            restoration = (desired - current) / max(self.inventory_restoration_time, 1.0)   # < 0: surplus drawn down
+            total = max(0.0, need + restoration)
             pool_total[pool] = total
             pool_need[pool] = need
             eq_pool = sum(self.eq_needs.get(i, 0.0) for i in members)

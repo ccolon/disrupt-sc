@@ -182,19 +182,23 @@ def test_sixty_days_hold_output_longer_than_ten_and_both_return_to_baseline(tk):
             ratio[pid].append(firms[pid].production / firms[pid].eq_production)
 
     # the 10-day firm runs out in the second week of the outage (10/7 - 1 of a week left) and
-    # stops in the third; the 60-day firm produces its equilibrium output throughout
+    # stops in the third; the 60-day firm produces its equilibrium output through the outage.
+    # After it (week 4 on) the 60-day firm dips a little while the economy re-balances (lowest
+    # 0.956 at week 6 on 11 Dec 2026): the order rule draws stocks above target down (KI-72),
+    # so the 60-day firm's AGRI stock goes back to its target rather than staying above it.
     assert ratio[b][2] == pytest.approx(10 / 7 - 1) and ratio[b][3] == pytest.approx(0.0, abs=1e-12)
     assert all(r == pytest.approx(1.0, abs=1e-12) for r in ratio[a][:4])
     first_drop = {pid: next((t for t, r in enumerate(ratio[pid]) if r < 1 - 1e-9), None) for pid in (a, b)}
-    assert first_drop[b] == 2 and first_drop[a] is None
-    assert sum(max(0.0, 1 - r) for r in ratio[a]) < sum(max(0.0, 1 - r) for r in ratio[b])
+    assert first_drop[b] == 2 and first_drop[a] == 4
+    assert min(ratio[a]) > 0.9
+    assert sum(max(0.0, 1 - r) for r in ratio[a]) < 0.1 * sum(max(0.0, 1 - r) for r in ratio[b])
 
-    # both back to baseline: equilibrium output, stocks at least back at their targets (a
-    # stock above target is not drawn down by the purchase rule, so it may stay above)
+    # both back to baseline: equilibrium output, stocks back at their targets (a stock above
+    # target is drawn down by the purchase rule)
     for pid in (a, b):
         f = firms[pid]
         assert all(abs(r - 1.0) < 1e-6 for r in ratio[pid][-5:]), (pid, ratio[pid][-5:])
-        assert f.inventory[AGRI] >= f.eq_needs[AGRI] * f.inventory_duration_target[AGRI] * (1 - 1e-6)
+        assert f.inventory[AGRI] == pytest.approx(f.eq_needs[AGRI] * f.inventory_duration_target[AGRI], rel=1e-6)
     for hh in m["hh"].values():
         assert abs(hh.consumption_loss) < 1e-6 * max(1.0, sum(hh.sector_consumption.values()))
 
@@ -209,7 +213,9 @@ def _injection(**over):
     return cfg
 
 
-def test_injection_raises_the_stock_at_its_step_only(tk):
+def test_injection_raises_the_stock_once_and_the_surplus_is_drawn_down(tk):
+    """The injection lands once, at step k; from k + 1 the holders order less than they use
+    (the order rule draws a stock above target down, KI-72), so the surplus melts away."""
     k, q_days = 3, 14
     on, off = _build(tk, enable_household_inventories=True), _build(tk, enable_household_inventories=True)
     ds = parse_disruptions([_injection(days=q_days, start_time=k)], None, None, on["firms"], "mUSD", "week")
@@ -223,7 +229,8 @@ def test_injection_raises_the_stock_at_its_step_only(tk):
     holders = [pid for pid, h in on["hh"].items() if h.use_inventories]
     assert holders
     expected_hh = {pid: on["hh"][pid].eq_needs[AGRI] * q_days / 7 for pid in holders}
-    for t in range(0, 8):
+    hh_excess_prev = dict(expected_hh)
+    for t in range(0, 30):
         inv_before = {pid: sum(f.inventory.values()) for pid, f in on["firms"].items()}
         _step(tk, on, t, ds if t else [])
         _step(tk, off, t, [])
@@ -231,19 +238,34 @@ def test_injection_raises_the_stock_at_its_step_only(tk):
         if t < k:      # no effect before k: bit-identical to the run without the injection
             assert f_on == f_off and h_on == h_off
             continue
-        # from k on, the AGRI stocks are the twin's plus the injection, once (no repeat)
-        for pid in on["firms"]:
-            assert f_on[pid][AGRI] - f_off[pid][AGRI] == pytest.approx(expected_firm[pid], rel=1e-9)
-            for key in f_on[pid]:
-                if key != AGRI:
-                    assert f_on[pid][key] == pytest.approx(f_off[pid][key], rel=1e-12)
-            assert on["firms"][pid].production == pytest.approx(off["firms"][pid].production, rel=1e-12)
-        for pid in holders:
-            assert h_on[pid][AGRI] - h_off[pid][AGRI] == pytest.approx(expected_hh[pid], rel=1e-9)
-        if t == k:     # the inventory ledger of step k: before + injected + received - consumed
+        if t == k:     # at k, the AGRI stocks are the twin's plus the injection; nothing else moves
+            for pid in on["firms"]:
+                assert f_on[pid][AGRI] - f_off[pid][AGRI] == pytest.approx(expected_firm[pid], rel=1e-9)
+                for key in f_on[pid]:
+                    if key != AGRI:
+                        assert f_on[pid][key] == pytest.approx(f_off[pid][key], rel=1e-12)
+                assert on["firms"][pid].production == pytest.approx(off["firms"][pid].production, rel=1e-12)
+            for pid in holders:
+                assert h_on[pid][AGRI] - h_off[pid][AGRI] == pytest.approx(expected_hh[pid], rel=1e-9)
+            # the inventory ledger of step k: before + injected + received - consumed
             for pid, f in on["firms"].items():
                 assert sum(f.inventory.values()) == pytest.approx(
                     inv_before[pid] + expected_firm[pid] + f.total_input - f.input_consumed, rel=1e-12)
+            continue
+        # after k: never injected again (no excess above the injection) and drawn down
+        for pid in on["firms"]:
+            assert f_on[pid][AGRI] - f_off[pid][AGRI] <= expected_firm[pid] * (1 + 1e-9)
+        for pid in holders:
+            excess = h_on[pid][AGRI] - h_off[pid][AGRI]
+            assert excess < hh_excess_prev[pid]
+            hh_excess_prev[pid] = excess
+        if t == k + 1:   # households order less than they consume from the first step after k
+            assert all(h_on[pid][AGRI] - h_off[pid][AGRI] < 0.8 * expected_hh[pid] for pid in holders)
+    # 26 steps after k the surplus is gone: every AGRI stock within 1 % of the injection of its twin's
+    for pid in on["firms"]:
+        assert abs(f_on[pid][AGRI] - f_off[pid][AGRI]) < 0.01 * expected_firm[pid]
+    for pid in holders:
+        assert abs(h_on[pid][AGRI] - h_off[pid][AGRI]) < 0.01 * expected_hh[pid]
     assert ds[0].n_agents == len(on["firms"]) + len(holders)
     assert ds[0].injected == pytest.approx(sum(expected_firm.values()) + sum(expected_hh.values()))
 
